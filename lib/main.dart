@@ -1,26 +1,21 @@
-import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
-import 'firebase_options.dart';
-import 'screens/auth/auth_gate.dart';
+import 'core/app_theme.dart';
+import 'screens/main_shell.dart';
 
-Future<void> main() async {
-  WidgetsFlutterBinding.ensureInitialized();
-  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
-  runApp(const MyApp());
+void main() {
+  runApp(const BhansaApp());
 }
 
-class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+class BhansaApp extends StatelessWidget {
+  const BhansaApp({super.key});
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'Bhansa',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
-      ),
-      home: const AuthGate(),
+      theme: AppTheme.light,
+      home: const MainShell(),
     );
   }
 }
