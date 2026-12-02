@@ -1,6 +1,8 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import '../../core/app_colors.dart';
 import '../../data/sample_recipes.dart';
+import '../../services/auth_service.dart';
 import '../../widgets/ai_assistant_card.dart';
 import '../../widgets/home_header.dart';
 import '../../widgets/home_search_bar.dart';
@@ -9,10 +11,42 @@ import '../../widgets/section_header.dart';
 import '../../widgets/quick_picks_row.dart';
 import '../../widgets/recipe_list_tile.dart';
 
-class HomeScreen extends StatelessWidget {
+class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
   static const double _pad = 20;
+
+  final _authService = AuthService();
+  // Listens to the signed-in user so the name updates automatically
+  // (e.g. right after registration, when the name is saved a moment later).
+  late final Stream<User?> _userStream = _authService.userChanges;
+
+  /// Full name saved at registration, or null if there isn't one.
+  String? _fullName(User? user) {
+    final name = user?.displayName?.trim();
+    if (name == null || name.isEmpty) return null;
+    return name;
+  }
+
+  /// First name for the welcome text. Falls back to "there".
+  String _firstName(String? fullName) {
+    if (fullName == null) return 'there';
+    return fullName.split(RegExp(r'\s+')).first;
+  }
+
+  /// Initials for the avatar, e.g. "Aarya Sharma" -> "AS". Falls back to "U".
+  String _initials(String? fullName) {
+    if (fullName == null) return 'U';
+    final parts = fullName.split(RegExp(r'\s+'));
+    final first = parts.first[0];
+    final last = parts.length > 1 ? parts.last[0] : '';
+    return (first + last).toUpperCase();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -26,9 +60,19 @@ class HomeScreen extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Padding(
-                padding: EdgeInsets.symmetric(horizontal: _pad),
-                child: HomeHeader(name: 'Aarya', initials: 'AS'),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: _pad),
+                child: StreamBuilder<User?>(
+                  stream: _userStream,
+                  initialData: _authService.currentUser,
+                  builder: (context, snapshot) {
+                    final fullName = _fullName(snapshot.data);
+                    return HomeHeader(
+                      name: _firstName(fullName),
+                      initials: _initials(fullName),
+                    );
+                  },
+                ),
               ),
               const SizedBox(height: 20),
               const Padding(

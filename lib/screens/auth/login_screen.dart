@@ -138,7 +138,7 @@ class _LoginScreenState extends State<LoginScreen> {
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(12),
               ),
-      child: Image.asset('assets/logo.png', fit: BoxFit.cover),
+              child: Image.asset('assets/images/logo.png', fit: BoxFit.cover),
     ),
               // Swap with Image.asset('assets/logo.png') when you add the logo
 

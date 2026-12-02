@@ -1,8 +1,16 @@
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
-import 'core/app_theme.dart';
-import 'screens/main_shell.dart';
 
-void main() {
+import 'core/app_theme.dart';
+import 'firebase_options.dart';
+import 'screens/auth/auth_gate.dart';
+
+Future<void> main() async {
+  // Required before using any Firebase service
+  WidgetsFlutterBinding.ensureInitialized();
+  await Firebase.initializeApp(
+    options: DefaultFirebaseOptions.currentPlatform,
+  );
   runApp(const BhansaApp());
 }
 
@@ -15,7 +23,8 @@ class BhansaApp extends StatelessWidget {
       title: 'Bhansa',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
-      home: const MainShell(),
+      // AuthGate decides: Login if signed out, MainShell (Home) if signed in
+      home: const AuthGate(),
     );
   }
 }
