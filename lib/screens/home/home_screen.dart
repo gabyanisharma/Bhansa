@@ -6,10 +6,12 @@ import '../../services/auth_service.dart';
 import '../../widgets/ai_assistant_card.dart';
 import '../../widgets/home_header.dart';
 import '../../widgets/home_search_bar.dart';
-import '../../widgets/recipe_card.dart';
-import '../../widgets/section_header.dart';
 import '../../widgets/quick_picks_row.dart';
+import '../../widgets/recipe_card.dart';
 import '../../widgets/recipe_list_tile.dart';
+import '../../widgets/section_header.dart';
+import '../ingredients/ingredients_screen.dart';
+import '../recipes/recipe_detail_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -80,14 +82,23 @@ class _HomeScreenState extends State<HomeScreen> {
                 child: HomeSearchBar(),
               ),
               const SizedBox(height: 20),
+
+              // AI assistant card -> opens Enter Ingredients
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: _pad),
                 child: AiAssistantCard(
                   onAddIngredients: () {
-                    // Will open the Enter Ingredients screen later
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const IngredientsScreen(),
+                      ),
+                    );
                   },
                 ),
               ),
+
+              // AI recipe suggestions
               const SizedBox(height: 28),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: _pad),
@@ -110,11 +121,20 @@ class _HomeScreenState extends State<HomeScreen> {
                     recipe: sampleSuggestions[i],
                     width: cardWidth,
                     onTap: () {
-                      // Will open Recipe Detail later
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => RecipeDetailScreen(
+                            recipe: sampleSuggestions[i],
+                          ),
+                        ),
+                      );
                     },
                   ),
                 ),
               ),
+
+              // Quick picks
               const SizedBox(height: 28),
               const Padding(
                 padding: EdgeInsets.symmetric(horizontal: _pad),
@@ -129,6 +149,8 @@ class _HomeScreenState extends State<HomeScreen> {
                   },
                 ),
               ),
+
+              // Popular in Kathmandu
               const SizedBox(height: 28),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: _pad),
@@ -147,7 +169,12 @@ class _HomeScreenState extends State<HomeScreen> {
                       RecipeListTile(
                         recipe: r,
                         onTap: () {
-                          // Will open Recipe Detail later
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => RecipeDetailScreen(recipe: r),
+                            ),
+                          );
                         },
                       ),
                       const SizedBox(height: 12),
