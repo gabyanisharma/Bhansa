@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../core/app_colors.dart';
 import 'home/home_screen.dart';
+import 'profile/profile_screen.dart';
 
 class MainShell extends StatefulWidget {
   const MainShell({super.key});
@@ -18,7 +19,7 @@ class _MainShellState extends State<MainShell> {
     _Placeholder('Explore'),
     _Placeholder('Cookbook'),
     _Placeholder('Planner'),
-    _Placeholder('Profile'),
+    ProfileScreen(),
   ];
 
   @override
