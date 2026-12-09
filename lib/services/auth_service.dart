@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 
+
 /// A friendly, user-facing error message.
 class AuthException implements Exception {
   final String message;
@@ -70,6 +71,32 @@ class AuthService {
   }
 
   Future<void> logout() => _auth.signOut();
+
+  /// Sends a reset email. "No account with this email" counts as success,
+  /// so we never reveal which emails are registered (same idea as your login).
+  Future<void> resetPassword(String email) async {
+    try {
+      await _auth.sendPasswordResetEmail(email: email.trim());
+    } on FirebaseAuthException catch (e) {
+      if (e.code == 'user-not-found') return;
+      throw AuthException(_resetMessage(e.code));
+    } catch (_) {
+      throw AuthException('Something went wrong. Please try again.');
+    }
+  }
+
+  String _resetMessage(String code) {
+    switch (code) {
+      case 'invalid-email':
+        return 'Enter a valid email address.';
+      case 'network-request-failed':
+        return 'No internet connection. Please try again.';
+      case 'too-many-requests':
+        return 'Too many attempts. Please wait a moment and try again.';
+      default:
+        return 'Could not send the reset email. Please try again.';
+    }
+  }
 
   String _registerMessage(String code) {
     switch (code) {
