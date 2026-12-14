@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../core/app_colors.dart';
+import '../../services/auth_service.dart';
 
 class ForgotPasswordScreen extends StatefulWidget {
   const ForgotPasswordScreen({super.key});
@@ -13,6 +14,8 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   final _formKey = GlobalKey<FormState>();
   final _emailController = TextEditingController();
   bool _emailSent = false;
+  final _authService = AuthService();
+  bool _isLoading = false;
 
   @override
   void dispose() {
@@ -31,11 +34,25 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     return null;
   }
 
-  void _onSendLink() {
-    if (_formKey.currentState!.validate()) {
-      // TODO: connect to AuthService (backend step)
-      debugPrint('Reset link to: ${_emailController.text.trim()}');
+  Future<void> _onSendLink() async {
+    if (_isLoading) return;
+
+    // On the success view the form isn't on screen, so currentState is null.
+    // Without the `?.` the Resend link would crash.
+    final valid = _formKey.currentState?.validate() ?? true;
+    if (!valid) return;
+
+    setState(() => _isLoading = true);
+    try {
+      await _authService.resetPassword(_emailController.text);
+      if (!mounted) return;
       setState(() => _emailSent = true);
+    } on AuthException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(e.message)));
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
     }
   }
 
@@ -132,7 +149,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
         ],
       ),
       child: ElevatedButton(
-        onPressed: onPressed,
+        onPressed: _isLoading ? null : onPressed,
         style: ElevatedButton.styleFrom(
           backgroundColor: AppColors.orange,
           foregroundColor: Colors.white,
@@ -141,9 +158,21 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
             borderRadius: BorderRadius.circular(12),
           ),
         ),
-        child: Text(
+        child: _isLoading
+            ? const SizedBox(
+          width: 22,
+          height: 22,
+          child: CircularProgressIndicator(
+            strokeWidth: 2.5,
+            color: Colors.white,
+          ),
+        )
+            : Text(
           text,
-          style: GoogleFonts.inter(fontSize: 15, fontWeight: FontWeight.w700),
+          style: GoogleFonts.inter(
+            fontSize: 15,
+            fontWeight: FontWeight.w700,
+          ),
         ),
       ),
     );

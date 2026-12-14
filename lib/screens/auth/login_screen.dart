@@ -207,7 +207,6 @@ class _LoginScreenState extends State<LoginScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const SizedBox(height: 32), // matches the back-arrow row on other screens
                 _buildHeader(),
                 const SizedBox(height: 40),
 
