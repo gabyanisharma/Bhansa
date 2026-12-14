@@ -4,6 +4,7 @@ import '../../core/app_colors.dart';
 import '../../models/recipe.dart';
 import '../../models/recipe_match.dart';
 import '../../widgets/section_header.dart';
+import '../cooking/cooking_mode_screen.dart';
 
 class RecipeDetailScreen extends StatelessWidget {
   final Recipe recipe;
@@ -57,9 +58,10 @@ class RecipeDetailScreen extends StatelessWidget {
             height: 56,
             child: ElevatedButton.icon(
               onPressed: () {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Step-by-step cooking mode is coming next'),
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => CookingModeScreen(recipe: recipe),
                   ),
                 );
               },
