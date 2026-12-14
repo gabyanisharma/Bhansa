@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../core/app_colors.dart';
+import '../../services/auth_service.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -75,8 +76,20 @@ class _ProfileScreenState extends State<ProfileScreen> {
       ),
     );
     if (ok == true) {
-      // Will call the real logout and go back to the login screen later.
-      _comingSoon('Logout');
+      try {
+        await AuthService().logout();
+        if (!mounted) return;
+        // AuthGate listens to the login state and shows the Login screen.
+        Navigator.of(context).popUntil((route) => route.isFirst);
+      } catch (_) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            const SnackBar(
+                content: Text('Could not log out. Please try again.')),
+          );
+      }
     }
   }
 
