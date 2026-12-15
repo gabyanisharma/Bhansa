@@ -14,8 +14,14 @@ class Recipe {
   /// Quantity text per ingredient name, e.g. {'Lentils': '1 cup'}.
   final Map<String, String> amounts;
 
-  /// Cooking instructions, one string per step.
+  /// Cooking instructions, one string per step (Intermediate level).
   final List<String> steps;
+
+  /// Extra help shown to Beginners, keyed by step index (0-based).
+  final Map<int, String> beginnerTips;
+
+  /// Short version of each step for Experts. Same length as [steps].
+  final List<String> quickSteps;
 
   const Recipe({
     required this.title,
@@ -29,6 +35,8 @@ class Recipe {
     this.ingredients = const [],
     this.amounts = const {},
     this.steps = const [],
+    this.beginnerTips = const {},
+    this.quickSteps = const [],
   });
 
   Recipe copyWith({int? matchPercent, String? tag}) {
@@ -44,6 +52,8 @@ class Recipe {
       ingredients: ingredients,
       amounts: amounts,
       steps: steps,
+      beginnerTips: beginnerTips,
+      quickSteps: quickSteps,
     );
   }
 }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../core/app_colors.dart';
+import '../../core/app_settings.dart';
 import '../../services/auth_service.dart';
 
 class ProfileScreen extends StatefulWidget {
@@ -16,7 +17,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   static const String _email = 'aarya@example.com';
   static const String _initials = 'AS';
 
-  String _skill = 'Intermediate';
+  String get _skill => AppSettings.cookingLevel.value;
   bool _dark = false;
 
   static const Color _impactBg = Color(0xFFEEE6DA);
@@ -40,7 +41,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
       ),
       builder: (_) => _SkillSheet(current: _skill),
     );
-    if (picked != null) setState(() => _skill = picked);
+    if (picked != null) {
+      setState(() => AppSettings.cookingLevel.value = picked);
+    }
   }
 
   Future<void> _confirmLogout() async {

@@ -1,6 +1,20 @@
 import '../models/recipe.dart';
 
 const Recipe masoorDal = Recipe(
+  beginnerTips: {
+    0: 'Rub the lentils between your fingers in a bowl of water, drain, and repeat 3 to 4 times.',
+    1: 'Keep the heat medium. If foam rises, skim it off with a spoon.',
+    2: 'Wait until the oil shimmers. The cumin should sizzle right away. If it burns, start over.',
+    4: 'The masala is ready when oil floats on top and the tomatoes look mushy.',
+  },
+  quickSteps: [
+    'Rinse lentils.',
+    'Boil lentils in 3 cups water with salt, 15 minutes.',
+    'Sizzle cumin in 2 tbsp oil, 30 seconds.',
+    'Cook onion, garlic and ginger until golden, 5 minutes.',
+    'Add tomatoes, cook until oil separates, 5 minutes.',
+    'Combine with dal, mash, simmer 5 minutes.',
+  ],
   title: 'Creamy Masoor Dal',
   imagePath: 'assets/images/masoor_dal.jpg',
   minutes: 30,
@@ -28,6 +42,20 @@ const Recipe masoorDal = Recipe(
 );
 
 const Recipe dalBhat = Recipe(
+  beginnerTips: {
+    0: 'A pot with a tight lid works best. Do not lift the lid while the rice cooks.',
+    1: 'Add water if the dal gets too thick. It should be pourable like soup.',
+    3: 'Cut the potato into small cubes so it cooks as fast as the cauliflower.',
+    4: 'Check with a fork. If the potato slides off easily, it is done.',
+  },
+  quickSteps: [
+    'Cook rice in 3 cups water.',
+    'Boil lentils with half the turmeric and salt, 20 minutes.',
+    'Fry onion and garlic until golden.',
+    'Add potato, cauliflower, remaining turmeric and salt.',
+    'Cover and cook on low, 12 minutes.',
+    'Serve rice, dal and curry.',
+  ],
   title: 'Dal Bhat Tarkari',
   imagePath: 'assets/images/dal_bhat.jpg',
   minutes: 40,
@@ -64,6 +92,20 @@ const Recipe dalBhat = Recipe(
 );
 
 const Recipe vegJholMomo = Recipe(
+  beginnerTips: {
+    0: 'The dough should feel soft like an earlobe. Add water a spoonful at a time.',
+    1: 'Squeeze the chopped cabbage in a cloth first to remove extra water, so the wrappers do not tear.',
+    2: 'Do not overfill. About a tablespoon of filling per momo is enough.',
+    3: 'Oil the steamer tray lightly so the momos do not stick.',
+  },
+  quickSteps: [
+    'Knead flour dough, rest 20 minutes.',
+    'Mix cabbage, carrot, onion, half the garlic and ginger, salt.',
+    'Roll, cut, fill and pleat.',
+    'Steam 10 to 12 minutes.',
+    'Roast sesame, blend with tomatoes, remaining garlic and ginger.',
+    'Warm with water into jhol and pour over momos.',
+  ],
   title: 'Veg Jhol Momo',
   imagePath: 'assets/images/veg_jhol_momo.jpg',
   minutes: 45,
@@ -102,6 +144,18 @@ const Recipe vegJholMomo = Recipe(
 );
 
 const Recipe alooTama = Recipe(
+  beginnerTips: {
+    0: 'Soak the peas for a few hours or overnight first, so they cook evenly.',
+    2: 'Bamboo shoots smell strong at first. That is normal and fades as they cook.',
+    4: 'Stir once halfway and add a splash of water if the pot looks dry.',
+  },
+  quickSteps: [
+    'Boil soaked peas until tender.',
+    'Sizzle cumin in oil.',
+    'Cook bamboo shoots, 3 minutes.',
+    'Add potato, turmeric and salt.',
+    'Add peas and 1 cup water, simmer covered 15 minutes.',
+  ],
   title: 'Aloo Tama Bodi',
   imagePath: 'assets/images/aloo_tama.jpg',
   minutes: 35,
@@ -133,6 +187,18 @@ const Recipe alooTama = Recipe(
 );
 
 const Recipe chatamari = Recipe(
+  beginnerTips: {
+    0: 'Whisk until there are no lumps. The batter should be as thin as cream.',
+    1: 'Spread with the back of the ladle in circles, working quickly before the batter sets.',
+    3: 'Lift the lid at the end. The egg white should be fully set with no wobble.',
+  },
+  quickSteps: [
+    'Whisk rice flour, 1 cup water and salt into a thin batter.',
+    'Pour a ladle onto a hot pan and spread thin.',
+    'Top with onion, tomato, ginger and an egg.',
+    'Cover, cook on low 3 to 4 minutes.',
+    'Serve hot.',
+  ],
   title: 'Chatamari',
   imagePath: 'assets/images/chatamari.jpg',
   minutes: 25,
@@ -158,6 +224,16 @@ const Recipe chatamari = Recipe(
 );
 
 const Recipe tomatoAchar = Recipe(
+  beginnerTips: {
+    0: 'Turn the tomatoes often so the skin blackens on all sides, not just one.',
+    1: 'Sesame burns quickly. Stir constantly and stop when it smells nutty.',
+  },
+  quickSteps: [
+    'Roast tomatoes, chilies and garlic until blistered.',
+    'Dry roast and grind sesame, 1 minute.',
+    'Peel tomatoes, blend with chili, garlic and sesame.',
+    'Mix in cilantro and salt.',
+  ],
   title: 'Golbheda Ko Achar',
   imagePath: 'assets/images/tomato_achar.jpg',
   minutes: 15,
@@ -182,6 +258,16 @@ const Recipe tomatoAchar = Recipe(
 );
 
 const Recipe alooJeera = Recipe(
+  beginnerTips: {
+    0: 'Cool the boiled potatoes before peeling. The skin comes off much easier.',
+    3: 'Use a wide pan and do not stir too much, so the potatoes brown instead of breaking.',
+  },
+  quickSteps: [
+    'Boil, peel and cube potatoes.',
+    'Heat oil, add cumin and chili.',
+    'Add potatoes, turmeric and salt.',
+    'Toss 5 minutes until golden.',
+  ],
   title: 'Aloo Jeera',
   imagePath: 'assets/images/aloo_jeera.jpg',
   minutes: 20,
@@ -204,6 +290,16 @@ const Recipe alooJeera = Recipe(
 );
 
 const Recipe eggFriedRice = Recipe(
+  beginnerTips: {
+    0: 'Use leftover rice from the fridge. Fresh rice turns mushy.',
+    2: 'Keep stirring the eggs so they break into small soft pieces.',
+  },
+  quickSteps: [
+    'Fry garlic and onion, 2 minutes.',
+    'Add carrot, cook 3 minutes.',
+    'Scramble eggs on the side.',
+    'Add rice and salt, toss 3 to 4 minutes.',
+  ],
   title: 'Egg Fried Rice',
   imagePath: 'assets/images/egg_fried_rice.jpg',
   minutes: 20,

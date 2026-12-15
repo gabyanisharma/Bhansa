@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../core/app_colors.dart';
+import '../../core/app_settings.dart';
 import '../../models/recipe.dart';
 
 /// Finds a duration in a step, e.g. "simmer for 15 minutes" -> 900.
@@ -41,6 +42,7 @@ class CookingModeScreen extends StatefulWidget {
 class _CookingModeScreenState extends State<CookingModeScreen> {
   int _index = 0;
   bool _finished = false;
+  String _level = AppSettings.cookingLevel.value;
 
   // Timer state
   Timer? _ticker;
@@ -214,6 +216,7 @@ class _CookingModeScreenState extends State<CookingModeScreen> {
     final progress = (_index + 1) / _steps.length;
     final stepSeconds = parseStepSeconds(_steps[_index]);
     final timerHere = _timerStep == _index;
+    final tip = _level == 'Beginner' ? widget.recipe.beginnerTips[_index] : null;
 
     return Column(
       children: [
@@ -244,6 +247,7 @@ class _CookingModeScreenState extends State<CookingModeScreen> {
             ],
           ),
         ),
+        _buildLevelBar(),
         if (_hasTimer)
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
@@ -283,7 +287,7 @@ class _CookingModeScreenState extends State<CookingModeScreen> {
                   Expanded(
                     child: SingleChildScrollView(
                       child: Text(
-                        _steps[_index],
+                        _stepText(_index),
                         style: GoogleFonts.poppins(
                           fontSize: 22,
                           height: 1.45,
@@ -293,6 +297,10 @@ class _CookingModeScreenState extends State<CookingModeScreen> {
                       ),
                     ),
                   ),
+                  if (tip != null) ...[
+                    const SizedBox(height: 14),
+                    _buildTipBox(tip),
+                  ],
                   if (stepSeconds != null && !timerHere) ...[
                     const SizedBox(height: 16),
                     SizedBox(
@@ -376,6 +384,89 @@ class _CookingModeScreenState extends State<CookingModeScreen> {
           ),
         ),
       ],
+    );
+  }
+
+  /// Expert gets the short version. Beginner and Intermediate get the full step.
+  String _stepText(int i) {
+    if (_level == 'Expert' && widget.recipe.quickSteps.length == _steps.length) {
+      return widget.recipe.quickSteps[i];
+    }
+    return _steps[i];
+  }
+
+  Widget _buildLevelBar() {
+    const levels = ['Beginner', 'Intermediate', 'Expert'];
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
+      child: Row(
+        children: [
+          for (var i = 0; i < levels.length; i++) ...[
+            if (i > 0) const SizedBox(width: 8),
+            Expanded(
+              child: GestureDetector(
+                onTap: () {
+                  setState(() => _level = levels[i]);
+                  AppSettings.cookingLevel.value = levels[i];
+                },
+                child: Container(
+                  height: 36,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: _level == levels[i]
+                        ? AppColors.forest
+                        : AppColors.white,
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(
+                      color: _level == levels[i]
+                          ? AppColors.forest
+                          : AppColors.border,
+                    ),
+                  ),
+                  child: Text(
+                    levels[i],
+                    style: GoogleFonts.inter(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                      color: _level == levels[i]
+                          ? Colors.white
+                          : AppColors.forest,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTipBox(String tip) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AppColors.orangeTint,
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Icon(Icons.lightbulb_outline_rounded,
+              size: 20, color: AppColors.primaryDark),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              tip,
+              style: GoogleFonts.inter(
+                fontSize: 14,
+                height: 1.4,
+                color: AppColors.textDark,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
