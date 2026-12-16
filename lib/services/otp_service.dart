@@ -8,8 +8,8 @@ import 'auth_service.dart'; // for AuthException
 class OtpService {
   // Android emulator reaches your computer at 10.0.2.2.
   // Physical phone: use your computer's local IP, e.g. http://192.168.1.5:3000
-  static const String baseUrl = 'http://10.0.2.2:3000';
-  static const Duration _timeout = Duration(seconds: 15);
+  static const String baseUrl = 'https://bhansa-backend-g569.onrender.com';
+  static const Duration _timeout = Duration(seconds: 60);
 
   Future<Map<String, dynamic>> _post(
       String path, Map<String, dynamic> body) async {
