@@ -2,15 +2,14 @@ require('dotenv').config();
 const crypto = require('crypto');
 const express = require('express');
 const { rateLimit } = require('express-rate-limit');
-const nodemailer = require('nodemailer');
 const { initializeApp, cert } = require('firebase-admin/app');
 const { getAuth } = require('firebase-admin/auth');
 const { getFirestore, Timestamp } = require('firebase-admin/firestore');
 
 // ---------- Config check ----------
-const { GMAIL_USER, GMAIL_APP_PASSWORD, OTP_SECRET } = process.env;
-if (!GMAIL_USER || !GMAIL_APP_PASSWORD || !OTP_SECRET) {
-  console.error('Missing GMAIL_USER, GMAIL_APP_PASSWORD or OTP_SECRET in .env');
+const { BREVO_API_KEY, SENDER_EMAIL, OTP_SECRET } = process.env;
+if (!BREVO_API_KEY || !SENDER_EMAIL || !OTP_SECRET) {
+  console.error('Missing BREVO_API_KEY, SENDER_EMAIL or OTP_SECRET');
   process.exit(1);
 }
 
@@ -23,11 +22,27 @@ const serviceAccount = process.env.FIREBASE_SERVICE_ACCOUNT
 initializeApp({ credential: cert(serviceAccount) });
 const db = getFirestore();
 
-// ---------- Email ----------
-const transporter = nodemailer.createTransport({
-  service: 'gmail',
-  auth: { user: GMAIL_USER, pass: GMAIL_APP_PASSWORD },
-});
+// ---------- Email (Brevo HTTPS API) ----------
+async function sendEmail(to, subject, text) {
+  const res = await fetch('https://api.brevo.com/v3/smtp/email', {
+    method: 'POST',
+    headers: {
+      'api-key': BREVO_API_KEY,
+      'content-type': 'application/json',
+      accept: 'application/json',
+    },
+    body: JSON.stringify({
+      sender: { name: 'Bhansa', email: SENDER_EMAIL },
+      to: [{ email: to }],
+      subject,
+      textContent: text,
+    }),
+  });
+  if (!res.ok) {
+    const detail = await res.text();
+    throw new Error(`Brevo ${res.status}: ${detail}`);
+  }
+}
 
 // ---------- Settings ----------
 const OTP_EXPIRY_MS = 10 * 60 * 1000;     // code valid for 10 minutes
@@ -97,15 +112,13 @@ app.post('/send-otp', sendOtpLimiter, async (req, res) => {
 
     // 4. Email the code
     try {
-      await transporter.sendMail({
-        from: `"Bhansa" <${GMAIL_USER}>`,
-        to: email,
-        subject: 'Your Bhansa password reset code',
-        text:
-          `Your Bhansa password reset code is: ${otp}\n\n` +
+      await sendEmail(
+        email,
+        'Your Bhansa password reset code',
+        `Your Bhansa password reset code is: ${otp}\n\n` +
           `It expires in 10 minutes. If you didn't ask to reset your password, ` +
-          `you can ignore this email.`,
-      });
+          `you can ignore this email.`
+      );
     } catch (mailError) {
       console.error('Email failed:', mailError.message);
       await ref.delete(); // don't keep a code the user never received
@@ -118,6 +131,7 @@ app.post('/send-otp', sendOtpLimiter, async (req, res) => {
     return res.status(500).json({ message: 'Something went wrong. Please try again.' });
   }
 });
+
 // Max 10 code checks per IP every 15 minutes
 const verifyOtpLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
@@ -195,6 +209,7 @@ app.post('/verify-otp', verifyOtpLimiter, async (req, res) => {
     return res.status(500).json({ message: 'Something went wrong. Please try again.' });
   }
 });
+
 // Max 10 password resets per IP every 15 minutes
 const resetPasswordLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
@@ -261,5 +276,6 @@ app.post('/reset-password', resetPasswordLimiter, async (req, res) => {
     return res.status(500).json({ message: 'Something went wrong. Please try again.' });
   }
 });
+
 const port = process.env.PORT || 3000;
 app.listen(port, () => console.log(`Bhansa backend running on port ${port}`));
