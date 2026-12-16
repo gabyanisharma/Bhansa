@@ -1,7 +1,10 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../core/app_colors.dart';
-import '../../services/auth_service.dart';
+import '../../services/auth_service.dart'; // for AuthException
+import '../../services/otp_service.dart';
+import 'otp_verification_screen.dart';
 
 class ForgotPasswordScreen extends StatefulWidget {
   const ForgotPasswordScreen({super.key});
@@ -13,8 +16,7 @@ class ForgotPasswordScreen extends StatefulWidget {
 class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   final _formKey = GlobalKey<FormState>();
   final _emailController = TextEditingController();
-  bool _emailSent = false;
-  final _authService = AuthService();
+  final _otpService = OtpService();
   bool _isLoading = false;
 
   @override
@@ -34,19 +36,19 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     return null;
   }
 
-  Future<void> _onSendLink() async {
+  Future<void> _onSendCode() async {
     if (_isLoading) return;
-
-    // On the success view the form isn't on screen, so currentState is null.
-    // Without the `?.` the Resend link would crash.
-    final valid = _formKey.currentState?.validate() ?? true;
-    if (!valid) return;
+    if (!_formKey.currentState!.validate()) return;
 
     setState(() => _isLoading = true);
     try {
-      await _authService.resetPassword(_emailController.text);
+      final email = _emailController.text.trim();
+      await _otpService.sendOtp(email);
       if (!mounted) return;
-      setState(() => _emailSent = true);
+      Navigator.push(
+        context,
+        CupertinoPageRoute(builder: (_) => OtpVerificationScreen(email: email)),
+      );
     } on AuthException catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context)
@@ -96,7 +98,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: Image.asset('assets/logo.png', fit: BoxFit.cover),
+              child: Image.asset('assets/images/logo.png', fit: BoxFit.cover),
             ),
             const SizedBox(width: 10),
             Column(
@@ -178,175 +180,6 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     );
   }
 
-  // ---------- Form view ----------
-  Widget _buildFormView() {
-    return Form(
-      key: _formKey,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'FORGOT PASSWORD',
-            style: GoogleFonts.inter(
-              fontSize: 11,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 1,
-              color: AppColors.orangeDark,
-            ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'Reset your password',
-            style: GoogleFonts.poppins(
-              fontSize: 28,
-              fontWeight: FontWeight.w600,
-              color: AppColors.green,
-            ),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            "Enter the email linked to your account and we'll send you a link to reset your password.",
-            style: GoogleFonts.inter(fontSize: 13, color: AppColors.textGrey),
-          ),
-          const SizedBox(height: 28),
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: Text(
-              'Email address',
-              style: GoogleFonts.inter(
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-                color: AppColors.textDark,
-              ),
-            ),
-          ),
-          TextFormField(
-            controller: _emailController,
-            keyboardType: TextInputType.emailAddress,
-            textInputAction: TextInputAction.done,
-            validator: _validateEmail,
-            onFieldSubmitted: (_) => _onSendLink(),
-            decoration: _inputDecoration(
-              hint: 'you@example.com',
-              icon: Icons.mail_outline,
-            ),
-          ),
-          const SizedBox(height: 28),
-          _primaryButton('Send reset link', _onSendLink),
-          const SizedBox(height: 24),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Text(
-                'Remembered it? ',
-                style: GoogleFonts.inter(
-                  fontSize: 12,
-                  color: AppColors.textGrey,
-                ),
-              ),
-              GestureDetector(
-                onTap: _onBackToLogin,
-                child: Text(
-                  'Back to sign in',
-                  style: GoogleFonts.inter(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.green,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  // ---------- Success view ----------
-  Widget _buildSuccessView() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Center(
-          child: Container(
-            width: 84,
-            height: 84,
-            decoration: BoxDecoration(
-              color: AppColors.orange.withOpacity(0.12),
-              shape: BoxShape.circle,
-            ),
-            child: const Icon(
-              Icons.mark_email_read_outlined,
-              size: 40,
-              color: AppColors.orangeDark,
-            ),
-          ),
-        ),
-        const SizedBox(height: 24),
-        Center(
-          child: Text(
-            'Check your email',
-            style: GoogleFonts.poppins(
-              fontSize: 26,
-              fontWeight: FontWeight.w600,
-              color: AppColors.green,
-            ),
-          ),
-        ),
-        const SizedBox(height: 10),
-        Center(
-          child: Text.rich(
-            TextSpan(
-              style: GoogleFonts.inter(
-                fontSize: 13,
-                color: AppColors.textGrey,
-                height: 1.5,
-              ),
-              children: [
-                const TextSpan(text: "We've sent a password reset link to\n"),
-                TextSpan(
-                  text: _emailController.text.trim(),
-                  style: GoogleFonts.inter(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.textDark,
-                  ),
-                ),
-              ],
-            ),
-            textAlign: TextAlign.center,
-          ),
-        ),
-        const SizedBox(height: 32),
-        _primaryButton('Back to sign in', _onBackToLogin),
-        const SizedBox(height: 20),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Text(
-              "Didn't get it? ",
-              style: GoogleFonts.inter(
-                fontSize: 12,
-                color: AppColors.textGrey,
-              ),
-            ),
-            GestureDetector(
-              onTap: _onSendLink,
-              child: Text(
-                'Resend',
-                style: GoogleFonts.inter(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.green,
-                ),
-              ),
-            ),
-          ],
-        ),
-      ],
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -357,19 +190,87 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-
               _buildHeader(),
               const SizedBox(height: 32),
-              AnimatedSwitcher(
-                duration: const Duration(milliseconds: 250),
-                child: _emailSent
-                    ? KeyedSubtree(
-                  key: const ValueKey('success'),
-                  child: _buildSuccessView(),
-                )
-                    : KeyedSubtree(
-                  key: const ValueKey('form'),
-                  child: _buildFormView(),
+              Form(
+                key: _formKey,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'FORGOT PASSWORD',
+                      style: GoogleFonts.inter(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 1,
+                        color: AppColors.orangeDark,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Reset your password',
+                      style: GoogleFonts.poppins(
+                        fontSize: 28,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.green,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      "Enter the email linked to your account and we'll send you a 6-digit code to reset your password.",
+                      style: GoogleFonts.inter(
+                          fontSize: 13, color: AppColors.textGrey),
+                    ),
+                    const SizedBox(height: 28),
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Text(
+                        'Email address',
+                        style: GoogleFonts.inter(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.textDark,
+                        ),
+                      ),
+                    ),
+                    TextFormField(
+                      controller: _emailController,
+                      keyboardType: TextInputType.emailAddress,
+                      textInputAction: TextInputAction.done,
+                      validator: _validateEmail,
+                      onFieldSubmitted: (_) => _onSendCode(),
+                      decoration: _inputDecoration(
+                        hint: 'you@example.com',
+                        icon: Icons.mail_outline,
+                      ),
+                    ),
+                    const SizedBox(height: 28),
+                    _primaryButton('Send code', _onSendCode),
+                    const SizedBox(height: 24),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          'Remembered it? ',
+                          style: GoogleFonts.inter(
+                            fontSize: 12,
+                            color: AppColors.textGrey,
+                          ),
+                        ),
+                        GestureDetector(
+                          onTap: _onBackToLogin,
+                          child: Text(
+                            'Back to sign in',
+                            style: GoogleFonts.inter(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.green,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
               ),
             ],
