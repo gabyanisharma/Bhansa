@@ -1,9 +1,11 @@
+import 'package:bhansa/screens/splash/splash_screen.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 
 import 'core/app_theme.dart';
 import 'firebase_options.dart';
 import 'screens/auth/auth_gate.dart';
+import 'screens/splash/splash_screen.dart';
 
 Future<void> main() async {
   // Required before using any Firebase service
@@ -24,7 +26,7 @@ class BhansaApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
       // AuthGate decides: Login if signed out, MainShell (Home) if signed in
-      home: const AuthGate(),
+      home: const SplashScreen(),
     );
   }
 }
