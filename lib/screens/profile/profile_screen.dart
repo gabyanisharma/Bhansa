@@ -6,6 +6,7 @@ import '../../core/app_settings.dart';
 import '../../services/auth_service.dart';
 import 'dietary_preferences_screen.dart';
 import 'allergy_settings_screen.dart';
+import 'privacy_security_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -214,7 +215,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 _SettingsRow(
                   icon: Icons.lock_outline_rounded,
                   label: 'Privacy & security',
-                  onTap: () => _comingSoon('Privacy & security'),
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                        builder: (_) => const PrivacySecurityScreen()),
+                  ),
                 ),
                 _SettingsRow(
                   icon: Icons.help_outline_rounded,
