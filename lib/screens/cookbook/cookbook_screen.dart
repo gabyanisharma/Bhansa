@@ -2,66 +2,62 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../core/app_colors.dart';
 import '../../models/recipe.dart';
+import '../../models/recipe_collection.dart';
 import '../../services/cookbook_service.dart';
+import '../../widgets/collection_card.dart';
+import '../../widgets/cookbook_sheets.dart';
+import '../../widgets/saved_recipe_row.dart';
 import '../recipes/recipe_detail_screen.dart';
 
-class CookbookScreen extends StatelessWidget {
+class CookbookScreen extends StatefulWidget {
   const CookbookScreen({super.key});
+
+  @override
+  State<CookbookScreen> createState() => _CookbookScreenState();
+}
+
+class _CookbookScreenState extends State<CookbookScreen> {
+  /// The collection currently filtering the saved list (null = show all).
+  String? _selectedCollectionId;
+  CookbookSort _sort = CookbookSort.newest;
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.cream,
       body: SafeArea(
-        child: ValueListenableBuilder<List<Recipe>>(
-          valueListenable: CookbookService.saved,
-          builder: (context, recipes, _) {
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'YOUR COLLECTION',
-                        style: GoogleFonts.inter(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 1.3,
-                          color: AppColors.primaryDark,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        'Cookbook',
-                        style: GoogleFonts.poppins(
-                          fontSize: 34,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.forest,
-                        ),
-                      ),
-                    ],
-                  ),
+        child: ListenableBuilder(
+          listenable: Listenable.merge(
+            [CookbookService.saved, CookbookService.collections],
+          ),
+          builder: (context, _) {
+            final saved = CookbookService.saved.value;
+            final collections = CookbookService.collections.value;
+            final selected = _selected(collections);
+            final visible = _visible(saved, selected);
+
+            return CustomScrollView(
+              slivers: [
+                SliverToBoxAdapter(child: _buildHeader()),
+                SliverToBoxAdapter(
+                  child: _buildStats(saved.length, collections.length),
                 ),
-                if (recipes.isNotEmpty)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 10, 20, 10),
-                    child: Text(
-                      '${recipes.length} saved ${recipes.length == 1 ? 'recipe' : 'recipes'}',
-                      style: GoogleFonts.inter(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.textBody,
-                      ),
+                SliverToBoxAdapter(
+                  child: _buildCollections(collections, selected),
+                ),
+                SliverToBoxAdapter(child: _buildSavedHeader(selected)),
+                if (visible.isEmpty)
+                  SliverToBoxAdapter(child: _buildEmpty(selected != null))
+                else
+                  SliverList.separated(
+                    itemCount: visible.length,
+                    separatorBuilder: (_, __) => const Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 20),
+                      child: Divider(height: 1, color: AppColors.border),
                     ),
+                    itemBuilder: (context, i) => _buildRow(context, visible[i]),
                   ),
-                Expanded(
-                  child: recipes.isEmpty
-                      ? _buildEmpty()
-                      : _buildList(context, recipes),
-                ),
+                const SliverToBoxAdapter(child: SizedBox(height: 24)),
               ],
             );
           },
@@ -70,163 +66,329 @@ class CookbookScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildList(BuildContext context, List<Recipe> recipes) {
-    return ListView.separated(
-      padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
-      itemCount: recipes.length,
-      separatorBuilder: (_, __) => const SizedBox(height: 12),
-      itemBuilder: (_, i) {
-        final recipe = recipes[i];
-        return _CookbookCard(
-          recipe: recipe,
-          onTap: () {
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (_) => RecipeDetailScreen(recipe: recipe),
+  // ------------------------------------------------------------- logic
+
+  RecipeCollection? _selected(List<RecipeCollection> collections) {
+    for (final c in collections) {
+      if (c.id == _selectedCollectionId) return c;
+    }
+    return null; // nothing selected, or the selected one was deleted
+  }
+
+  int _difficultyRank(String d) {
+    switch (d.toLowerCase()) {
+      case 'easy':
+        return 0;
+      case 'medium':
+        return 1;
+      case 'hard':
+        return 2;
+      default:
+        return 3;
+    }
+  }
+
+  List<Recipe> _visible(List<Recipe> saved, RecipeCollection? selected) {
+    var list = [...saved]; // already newest first
+    if (selected != null) {
+      list = list.where((r) => selected.recipeTitles.contains(r.title)).toList();
+    }
+    switch (_sort) {
+      case CookbookSort.newest:
+        break;
+      case CookbookSort.quickest:
+        list.sort((a, b) => a.minutes.compareTo(b.minutes));
+        break;
+      case CookbookSort.easiest:
+        list.sort((a, b) => _difficultyRank(a.difficulty)
+            .compareTo(_difficultyRank(b.difficulty)));
+        break;
+    }
+    return list;
+  }
+
+  void _createCollection() {
+    showCollectionNameDialog(
+      context,
+      title: 'New collection',
+      buttonLabel: 'Create',
+      onSubmit: CookbookService.createCollection,
+    );
+  }
+
+  Future<void> _openSort() async {
+    final choice = await showSortSheet(context, _sort);
+    if (choice != null && mounted) setState(() => _sort = choice);
+  }
+
+  // ---------------------------------------------------------------- UI
+
+  Widget _buildHeader() {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'YOUR RECIPE LIBRARY',
+                  style: GoogleFonts.inter(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 1.3,
+                    color: AppColors.primaryDark,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'My Cookbook',
+                  style: GoogleFonts.poppins(
+                    fontSize: 32,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.forest,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Container(
+            width: 52,
+            height: 52,
+            decoration: BoxDecoration(
+              color: AppColors.white,
+              shape: BoxShape.circle,
+              border: Border.all(color: AppColors.border),
+            ),
+            child: IconButton(
+              tooltip: 'New collection',
+              icon: const Icon(Icons.add_rounded,
+                  size: 28, color: AppColors.forest),
+              onPressed: _createCollection,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildStats(int savedCount, int collectionCount) {
+    Widget stat(int value, String label) => Expanded(
+      child: Column(
+        children: [
+          Text(
+            '$value',
+            style: GoogleFonts.poppins(
+              fontSize: 26,
+              fontWeight: FontWeight.w700,
+              color: Colors.white,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            label,
+            style: GoogleFonts.inter(fontSize: 12, color: Colors.white70),
+          ),
+        ],
+      ),
+    );
+
+    return Container(
+      margin: const EdgeInsets.fromLTRB(20, 20, 20, 0),
+      padding: const EdgeInsets.symmetric(vertical: 22),
+      decoration: BoxDecoration(
+        color: AppColors.forest,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Row(
+        children: [
+          stat(savedCount, 'Saved recipes'),
+          Container(width: 1, height: 40, color: AppColors.forestLight),
+          stat(collectionCount, 'Collections'),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCollections(
+      List<RecipeCollection> collections,
+      RecipeCollection? selected,
+      ) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 26, 12, 8),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Your collections',
+                  style: GoogleFonts.poppins(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w500,
+                    color: AppColors.forest,
+                  ),
+                ),
               ),
-            );
-          },
-          onRemove: () {
-            CookbookService.remove(recipe);
-            ScaffoldMessenger.of(context)
-              ..hideCurrentSnackBar()
-              ..showSnackBar(
-                SnackBar(content: Text('Removed ${recipe.title} from Cookbook')),
-              );
-          },
+              TextButton(
+                onPressed: () => showManageCollectionsSheet(context),
+                child: Text(
+                  'Manage',
+                  style: GoogleFonts.inter(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.primaryDark,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        if (collections.isEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+            child: Text(
+              'No collections yet. Tap the + button to create one.',
+              style: GoogleFonts.inter(fontSize: 14, color: AppColors.textBody),
+            ),
+          )
+        else
+          SizedBox(
+            height: CollectionCard.height + 8, // room for the shadow
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+              itemCount: collections.length,
+              separatorBuilder: (_, __) => const SizedBox(width: 14),
+              itemBuilder: (_, i) {
+                final c = collections[i];
+                return CollectionCard(
+                  collection: c,
+                  recipes: CookbookService.recipesIn(c),
+                  selected: selected?.id == c.id,
+                  onTap: () => setState(() {
+                    _selectedCollectionId = selected?.id == c.id ? null : c.id;
+                  }),
+                );
+              },
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _buildSavedHeader(RecipeCollection? selected) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 20, 12, 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Saved recipes',
+                  style: GoogleFonts.poppins(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w500,
+                    color: AppColors.forest,
+                  ),
+                ),
+              ),
+              TextButton.icon(
+                onPressed: _openSort,
+                icon: const Icon(Icons.filter_list_rounded,
+                    size: 20, color: AppColors.primaryDark),
+                label: Text(
+                  'Filter',
+                  style: GoogleFonts.inter(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.primaryDark,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          if (selected != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Chip(
+                label: Text('In ${selected.name}'),
+                backgroundColor: AppColors.greenTint,
+                side: BorderSide.none,
+                onDeleted: () => setState(() => _selectedCollectionId = null),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildRow(BuildContext context, Recipe recipe) {
+    return SavedRecipeRow(
+      recipe: recipe,
+      savedAt: CookbookService.savedAt(recipe),
+      onTap: () {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => RecipeDetailScreen(recipe: recipe),
+          ),
         );
+      },
+      onAddToCollection: () => showAddToCollectionsSheet(context, recipe),
+      onRemove: () {
+        CookbookService.remove(recipe);
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(content: Text('Removed ${recipe.title} from Cookbook')),
+          );
       },
     );
   }
 
-  Widget _buildEmpty() {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 40),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 84,
-              height: 84,
-              decoration: const BoxDecoration(
-                color: AppColors.orangeTint,
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(Icons.bookmark_border_rounded,
-                  size: 38, color: AppColors.primaryDark),
+  Widget _buildEmpty(bool inCollection) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 40, vertical: 32),
+      child: Column(
+        children: [
+          Container(
+            width: 84,
+            height: 84,
+            decoration: const BoxDecoration(
+              color: AppColors.orangeTint,
+              shape: BoxShape.circle,
             ),
-            const SizedBox(height: 16),
-            Text(
-              'No saved recipes yet',
-              style: GoogleFonts.poppins(
-                fontSize: 18,
-                fontWeight: FontWeight.w600,
-                color: AppColors.forest,
-              ),
+            child: const Icon(Icons.bookmark_border_rounded,
+                size: 38, color: AppColors.primaryDark),
+          ),
+          const SizedBox(height: 16),
+          Text(
+            inCollection ? 'Nothing in this collection yet' : 'No saved recipes yet',
+            textAlign: TextAlign.center,
+            style: GoogleFonts.poppins(
+              fontSize: 18,
+              fontWeight: FontWeight.w600,
+              color: AppColors.forest,
             ),
-            const SizedBox(height: 6),
-            Text(
-              'Tap the bookmark on any recipe to save it here.',
-              textAlign: TextAlign.center,
-              style: GoogleFonts.inter(
-                fontSize: 14,
-                height: 1.4,
-                color: AppColors.textBody,
-              ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            inCollection
+                ? 'Tap the folder icon on a saved recipe to add it here.'
+                : 'Tap the bookmark on any recipe to save it here.',
+            textAlign: TextAlign.center,
+            style: GoogleFonts.inter(
+              fontSize: 14,
+              height: 1.4,
+              color: AppColors.textBody,
             ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _CookbookCard extends StatelessWidget {
-  final Recipe recipe;
-  final VoidCallback onTap;
-  final VoidCallback onRemove;
-
-  const _CookbookCard({
-    required this.recipe,
-    required this.onTap,
-    required this.onRemove,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.all(10),
-        decoration: BoxDecoration(
-          color: AppColors.white,
-          borderRadius: BorderRadius.circular(18),
-        ),
-        child: Row(
-          children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(14),
-              child: SizedBox(
-                width: 84,
-                height: 84,
-                child: Image.asset(
-                  recipe.imagePath,
-                  fit: BoxFit.cover,
-                  errorBuilder: (_, __, ___) => Container(
-                    color: AppColors.orangeTint,
-                    child: const Icon(Icons.restaurant_rounded,
-                        size: 30, color: AppColors.primary),
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    recipe.title,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.poppins(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.textDark,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Row(
-                    children: [
-                      const Icon(Icons.schedule_rounded,
-                          size: 14, color: AppColors.textBody),
-                      const SizedBox(width: 4),
-                      Expanded(
-                        child: Text(
-                          '${recipe.minutes} min · ${recipe.difficulty}',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: GoogleFonts.inter(
-                            fontSize: 12.5,
-                            color: AppColors.textBody,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-            IconButton(
-              tooltip: 'Remove from Cookbook',
-              icon: const Icon(Icons.bookmark_remove_outlined,
-                  color: AppColors.textHint),
-              onPressed: onRemove,
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
