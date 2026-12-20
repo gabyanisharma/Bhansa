@@ -15,9 +15,18 @@ class AppSettings {
   static final ValueNotifier<Set<String>> dietaryPreferences =
   ValueNotifier<Set<String>>(<String>{});
 
+  /// Chosen allergies, e.g. {'Peanuts', 'Shellfish'}.
+  static final ValueNotifier<Set<String>> allergies =
+  ValueNotifier<Set<String>>(<String>{});
+
   /// Short text for the Profile row: 'None', 'Vegan' or 'Vegan +1'.
-  static String get dietarySummary {
-    final list = dietaryPreferences.value.toList()..sort();
+  static String get dietarySummary => _summary(dietaryPreferences.value);
+
+  /// Short text for the Profile row: 'None', 'Peanuts' or 'Peanuts +1'.
+  static String get allergySummary => _summary(allergies.value);
+
+  static String _summary(Set<String> values) {
+    final list = values.toList()..sort();
     if (list.isEmpty) return 'None';
     if (list.length == 1) return list.first;
     return '${list.first} +${list.length - 1}';

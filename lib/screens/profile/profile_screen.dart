@@ -4,6 +4,7 @@ import '../../core/app_colors.dart';
 import '../../core/app_settings.dart';
 import '../../services/auth_service.dart';
 import 'dietary_preferences_screen.dart';
+import 'allergy_settings_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -50,6 +51,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
     await Navigator.push(
       context,
       MaterialPageRoute(builder: (_) => const DietaryPreferencesScreen()),
+    );
+    if (mounted) setState(() {});
+  }
+  Future<void> _openAllergies() async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const AllergySettingsScreen()),
     );
     if (mounted) setState(() {});
   }
@@ -138,8 +146,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 _SettingsRow(
                   icon: Icons.gpp_good_outlined,
                   label: 'Allergies',
-                  value: 'Peanuts',
-                  onTap: () => _comingSoon('Allergy settings'),
+                  value: AppSettings.allergySummary,
+                  onTap: _openAllergies,
                 ),
               ]),
               const SizedBox(height: 26),
