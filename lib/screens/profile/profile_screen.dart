@@ -8,6 +8,7 @@ import 'dietary_preferences_screen.dart';
 import 'allergy_settings_screen.dart';
 import 'privacy_security_screen.dart';
 import 'help_support_screen.dart';
+import 'about_bhansa_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -235,7 +236,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   icon: Icons.info_outline_rounded,
                   label: 'About Bhansa',
                   value: 'Version 1.0',
-                  onTap: () => _comingSoon('About'),
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                        builder: (_) => const AboutBhansaScreen()),
+                  ),
                 ),
               ]),
               const SizedBox(height: 26),
