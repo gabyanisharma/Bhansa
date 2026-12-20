@@ -3,6 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../core/app_colors.dart';
 import '../../core/app_settings.dart';
 import '../../services/auth_service.dart';
+import 'dietary_preferences_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -45,7 +46,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
       setState(() => AppSettings.cookingLevel.value = picked);
     }
   }
-
+  Future<void> _openDietary() async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const DietaryPreferencesScreen()),
+    );
+    if (mounted) setState(() {});
+  }
   Future<void> _confirmLogout() async {
     final ok = await showDialog<bool>(
       context: context,
@@ -125,8 +132,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 _SettingsRow(
                   icon: Icons.eco_outlined,
                   label: 'Dietary preferences',
-                  value: 'Vegetarian',
-                  onTap: () => _comingSoon('Dietary preferences'),
+                  value: AppSettings.dietarySummary,
+                  onTap: _openDietary,
                 ),
                 _SettingsRow(
                   icon: Icons.gpp_good_outlined,
