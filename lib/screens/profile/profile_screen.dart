@@ -1,3 +1,4 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../core/app_colors.dart';
@@ -14,10 +15,8 @@ class ProfileScreen extends StatefulWidget {
 }
 
 class _ProfileScreenState extends State<ProfileScreen> {
-  // Sample values. They will come from the logged-in user later.
-  static const String _name = 'Aarya Shrestha';
-  static const String _email = 'aarya@example.com';
-  static const String _initials = 'AS';
+  // The logged-in user comes from AuthService (Firebase Auth).
+  final _authService = AuthService();
 
   String get _skill => AppSettings.cookingLevel.value;
   bool _dark = false;
@@ -27,6 +26,29 @@ class _ProfileScreenState extends State<ProfileScreen> {
   static const Color _logoutRed = Color(0xFF9B4A3C);
   static const Color _logoutBg = Color(0xFFFEF7F4);
   static const Color _logoutBorder = Color(0xFFEBD3CC);
+
+  /// Name to show. Falls back so the screen never shows a blank name.
+  String _nameFor(User? user) {
+    final name = user?.displayName?.trim() ?? '';
+    if (name.isNotEmpty) return name;
+
+    final email = user?.email ?? '';
+    if (email.contains('@')) return email.split('@').first;
+
+    return 'Bhansa user';
+  }
+
+  /// "Aarya Shrestha" -> "AS", "Aarya" -> "A".
+  String _initialsFor(String name) {
+    final parts = name
+        .trim()
+        .split(RegExp(r'\s+'))
+        .where((p) => p.isNotEmpty)
+        .toList();
+    if (parts.isEmpty) return '?';
+    if (parts.length == 1) return parts.first[0].toUpperCase();
+    return (parts.first[0] + parts.last[0]).toUpperCase();
+  }
 
   void _comingSoon(String label) {
     ScaffoldMessenger.of(context)
@@ -47,6 +69,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       setState(() => AppSettings.cookingLevel.value = picked);
     }
   }
+
   Future<void> _openDietary() async {
     await Navigator.push(
       context,
@@ -54,6 +77,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
     if (mounted) setState(() {});
   }
+
   Future<void> _openAllergies() async {
     await Navigator.push(
       context,
@@ -61,6 +85,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
     if (mounted) setState(() {});
   }
+
   Future<void> _confirmLogout() async {
     final ok = await showDialog<bool>(
       context: context,
@@ -95,7 +120,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
     if (ok == true) {
       try {
-        await AuthService().logout();
+        await _authService.logout();
         if (!mounted) return;
         // AuthGate listens to the login state and shows the Login screen.
         Navigator.of(context).popUntil((route) => route.isFirst);
@@ -261,84 +286,98 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
+  /// Shows the real name, email and initials of the logged-in user.
   Widget _buildUserBlock() {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: [
-        Stack(
-          clipBehavior: Clip.none,
+    return StreamBuilder<User?>(
+      stream: _authService.userChanges,
+      initialData: _authService.currentUser,
+      builder: (context, snapshot) {
+        final user = snapshot.data;
+        final name = _nameFor(user);
+        final email = user?.email ?? '';
+        final initials = _initialsFor(name);
+
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            Container(
-              width: 100,
-              height: 100,
-              alignment: Alignment.center,
-              decoration: const BoxDecoration(
-                color: AppColors.forest,
-                shape: BoxShape.circle,
-              ),
-              child: Text(
-                _initials,
-                style: GoogleFonts.poppins(
-                  fontSize: 28,
-                  fontWeight: FontWeight.w600,
-                  color: Colors.white,
+            Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Container(
+                  width: 100,
+                  height: 100,
+                  alignment: Alignment.center,
+                  decoration: const BoxDecoration(
+                    color: AppColors.forest,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Text(
+                    initials,
+                    style: GoogleFonts.poppins(
+                      fontSize: 28,
+                      fontWeight: FontWeight.w600,
+                      color: Colors.white,
+                    ),
+                  ),
                 ),
-              ),
+                Positioned(
+                  right: 2,
+                  bottom: 14,
+                  child: Container(
+                    width: 14,
+                    height: 14,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF7FBF8E),
+                      shape: BoxShape.circle,
+                      border: Border.all(color: AppColors.cream, width: 2),
+                    ),
+                  ),
+                ),
+              ],
             ),
-            Positioned(
-              right: 2,
-              bottom: 14,
-              child: Container(
-                width: 14,
-                height: 14,
-                decoration: BoxDecoration(
-                  color: const Color(0xFF7FBF8E),
-                  shape: BoxShape.circle,
-                  border: Border.all(color: AppColors.cream, width: 2),
-                ),
+            const SizedBox(width: 20),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.poppins(
+                      fontSize: 22,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.textDark,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    email,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.inter(
+                      fontSize: 14,
+                      color: AppColors.textBody,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  GestureDetector(
+                    onTap: () => _comingSoon('Edit personal information'),
+                    child: Text(
+                      'Edit personal information',
+                      style: GoogleFonts.inter(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.primaryDark,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
           ],
-        ),
-        const SizedBox(width: 20),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                _name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: GoogleFonts.poppins(
-                  fontSize: 22,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.textDark,
-                ),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                _email,
-                style: GoogleFonts.inter(
-                  fontSize: 14,
-                  color: AppColors.textBody,
-                ),
-              ),
-              const SizedBox(height: 10),
-              GestureDetector(
-                onTap: () => _comingSoon('Edit personal information'),
-                child: Text(
-                  'Edit personal information',
-                  style: GoogleFonts.inter(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.primaryDark,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
+        );
+      },
     );
   }
 
