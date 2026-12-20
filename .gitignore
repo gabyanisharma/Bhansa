@@ -46,3 +46,8 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Backend secrets and packages
+bhansa_backend/.env
+bhansa_backend/serviceAccountKey.json
+bhansa_backend/node_modules/
