@@ -3,6 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../core/app_colors.dart';
 import '../../models/recipe.dart';
 import '../../models/recipe_match.dart';
+import '../../services/cookbook_service.dart';
 import '../../widgets/section_header.dart';
 import '../cooking/cooking_mode_screen.dart';
 
@@ -106,6 +107,42 @@ class RecipeDetailScreen extends StatelessWidget {
           ),
         ),
       ),
+      // Bookmark button: saves / removes this recipe from the Cookbook.
+      actions: [
+        Padding(
+          padding: const EdgeInsets.all(8),
+          child: CircleAvatar(
+            backgroundColor: AppColors.white,
+            child: ValueListenableBuilder<List<Recipe>>(
+              valueListenable: CookbookService.saved,
+              builder: (context, _, __) {
+                final isSaved = CookbookService.isSaved(recipe);
+                return IconButton(
+                  icon: Icon(
+                    isSaved
+                        ? Icons.bookmark_rounded
+                        : Icons.bookmark_border_rounded,
+                    color: AppColors.forest,
+                    size: 22,
+                  ),
+                  onPressed: () {
+                    final nowSaved = CookbookService.toggle(recipe);
+                    ScaffoldMessenger.of(context)
+                      ..hideCurrentSnackBar()
+                      ..showSnackBar(
+                        SnackBar(
+                          content: Text(nowSaved
+                              ? 'Saved to Cookbook'
+                              : 'Removed from Cookbook'),
+                        ),
+                      );
+                  },
+                );
+              },
+            ),
+          ),
+        ),
+      ],
       flexibleSpace: FlexibleSpaceBar(
         background: Image.asset(
           recipe.imagePath,
