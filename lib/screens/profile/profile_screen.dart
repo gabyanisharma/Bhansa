@@ -7,6 +7,7 @@ import '../../services/auth_service.dart';
 import 'dietary_preferences_screen.dart';
 import 'allergy_settings_screen.dart';
 import 'privacy_security_screen.dart';
+import 'help_support_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -224,7 +225,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 _SettingsRow(
                   icon: Icons.help_outline_rounded,
                   label: 'Help & support',
-                  onTap: () => _comingSoon('Help & support'),
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                        builder: (_) => const HelpSupportScreen()),
+                  ),
                 ),
                 _SettingsRow(
                   icon: Icons.info_outline_rounded,
