@@ -375,18 +375,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       color: AppColors.textBody,
                     ),
                   ),
-                  const SizedBox(height: 10),
-                  GestureDetector(
-                    onTap: () => _comingSoon('Edit personal information'),
-                    child: Text(
-                      'Edit personal information',
-                      style: GoogleFonts.inter(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.primaryDark,
-                      ),
-                    ),
-                  ),
                 ],
               ),
             ),
