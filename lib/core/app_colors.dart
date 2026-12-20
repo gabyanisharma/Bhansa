@@ -18,5 +18,6 @@ class AppColors {
   static const Color textBody = Color(0xFF6B6B6B);
   static const Color textHint = Color(0xFF9A9A9A);
   static const Color orangeTint = Color(0xFFF6E9DC);  // quick pick circle
-  static const Color greenTint = Color(0xFFE6F0EC);   // quick pick circle
+  static const Color greenTint = Color(0xFFE6F0EC);
+  static const Color error = Color(0xFFD64545);// quick pick circle
 }

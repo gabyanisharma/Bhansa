@@ -3,6 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../core/app_colors.dart';
 import 'home/home_screen.dart';
 import 'profile/profile_screen.dart';
+import 'explore/explore_screen.dart';
 
 class MainShell extends StatefulWidget {
   const MainShell({super.key});
@@ -16,7 +17,7 @@ class _MainShellState extends State<MainShell> {
 
   final List<Widget> _pages = const [
     HomeScreen(),
-    _Placeholder('Explore'),
+    ExploreScreen(),
     _Placeholder('Cookbook'),
     _Placeholder('Planner'),
     ProfileScreen(),
