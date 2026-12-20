@@ -5,6 +5,7 @@ import 'home/home_screen.dart';
 import 'profile/profile_screen.dart';
 import 'explore/explore_screen.dart';
 import 'cookbook/cookbook_screen.dart';
+import 'planner/planner_screen.dart';
 
 class MainShell extends StatefulWidget {
   const MainShell({super.key});
@@ -20,7 +21,7 @@ class _MainShellState extends State<MainShell> {
     HomeScreen(),
     ExploreScreen(),
     CookbookScreen(),
-    _Placeholder('Planner'),
+    PlannerScreen(),
     ProfileScreen(),
   ];
 
