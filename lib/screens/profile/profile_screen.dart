@@ -188,12 +188,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   onTap: () => _comingSoon('Notifications'),
                 ),
                 _SettingsRow(
-                  icon: Icons.language_rounded,
-                  label: 'Language',
-                  value: 'English',
-                  onTap: () => _comingSoon('Language'),
-                ),
-                _SettingsRow(
                   icon: Icons.dark_mode_outlined,
                   label: 'Appearance',
                   value: _dark ? 'Dark' : 'Light',
