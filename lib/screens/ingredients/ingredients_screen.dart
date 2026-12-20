@@ -13,76 +13,90 @@ class IngredientsScreen extends StatefulWidget {
 }
 
 class _IngredientsScreenState extends State<IngredientsScreen> {
-  final _formKey = GlobalKey<FormState>();
-  final _nameCtrl = TextEditingController();
-  final _qtyCtrl = TextEditingController();
-  final _nameFocus = FocusNode();
+  static const _common = [
+    'Tomato',
+    'Onion',
+    'Garlic',
+    'Lentils',
+    'Spinach',
+    'Potato',
+    'Rice',
+    'Cauliflower',
+    'Paneer',
+    'Eggs',
+    'Carrot',
+    'Cabbage',
+    'Ginger',
+    'Chili',
+    'Cumin',
+    'Turmeric',
+    'Cilantro',
+    'Flour',
+    'Rice flour',
+    'Sesame',
+    'Bamboo shoots',
+    'Black-eyed peas',
+  ];
 
-  static const _units = ['pcs', 'g', 'kg', 'ml', 'L', 'cup', 'tbsp', 'tsp'];
-  String _unit = 'pcs';
-
+  final _searchCtrl = TextEditingController();
   final List<Ingredient> _items = [];
+  String _query = '';
 
   @override
   void dispose() {
-    _nameCtrl.dispose();
-    _qtyCtrl.dispose();
-    _nameFocus.dispose();
+    _searchCtrl.dispose();
     super.dispose();
   }
 
-  // ---------- Validation ----------
-  String? _validateName(String? value) {
-    final v = (value ?? '').trim();
-    if (v.isEmpty) return 'Enter an ingredient name';
-    if (v.length < 2) return 'Name is too short';
-    if (v.length > 40) return 'Name is too long';
-    if (!RegExp(r"^[a-zA-Z][a-zA-Z\s\-']*$").hasMatch(v)) {
-      return 'Use letters only';
-    }
-    final exists = _items.any((i) => i.name.toLowerCase() == v.toLowerCase());
-    if (exists) return 'Already in your list';
-    return null;
+  // ---------- Logic ----------
+  bool _isSelected(String name) =>
+      _items.any((i) => i.name.toLowerCase() == name.toLowerCase());
+
+  List<String> get _suggestions {
+    final q = _query.trim().toLowerCase();
+    return _common
+        .where((n) =>
+    !_isSelected(n) && (q.isEmpty || n.toLowerCase().contains(q)))
+        .toList();
   }
 
-  String? _validateQty(String? value) {
-    final v = (value ?? '').trim();
-    if (v.isEmpty) return 'Enter quantity';
-    final n = double.tryParse(v);
-    if (n == null) return 'Numbers only';
-    if (n <= 0) return 'Must be above 0';
-    if (n > 10000) return 'Too large';
-    return null;
+  bool get _hasBadCharacters =>
+      RegExp(r"[^a-zA-Z\s\-']").hasMatch(_query.trim());
+
+  /// A typed name that isn't in the common list yet, if it's valid.
+  String? get _customCandidate {
+    final raw = _query.trim();
+    if (raw.length < 2 || raw.length > 40 || _hasBadCharacters) return null;
+    final lower = raw.toLowerCase();
+    if (_common.any((c) => c.toLowerCase() == lower)) return null;
+    if (_isSelected(raw)) return null;
+    return raw[0].toUpperCase() + raw.substring(1);
   }
 
-  // ---------- Actions ----------
-  String _capitalize(String s) {
-    final t = s.trim();
-    return t[0].toUpperCase() + t.substring(1);
-  }
-
-  void _addIngredient() {
-    if (!_formKey.currentState!.validate()) return;
-
+  void _add(String name) {
+    if (_isSelected(name)) return;
     setState(() {
-      _items.add(Ingredient(
-        name: _capitalize(_nameCtrl.text),
-        quantity: double.parse(_qtyCtrl.text.trim()),
-        unit: _unit,
-      ));
+      _items.add(Ingredient(name: name, quantity: 1, unit: 'pcs'));
+      _query = '';
+      _searchCtrl.clear();
     });
-
-    _formKey.currentState!.reset();
-    _nameCtrl.clear();
-    _qtyCtrl.clear();
-    _nameFocus.requestFocus();
   }
 
-  void _removeIngredient(int index) {
-    setState(() => _items.removeAt(index));
+  void _submitSearch() {
+    final custom = _customCandidate;
+    if (custom != null) {
+      _add(custom);
+      return;
+    }
+    final matches = _suggestions;
+    if (_query.trim().isNotEmpty && matches.isNotEmpty) _add(matches.first);
   }
 
-  Future<void> _editIngredient(int index) async {
+  void _remove(int index) => setState(() => _items.removeAt(index));
+
+  void _clearAll() => setState(() => _items.clear());
+
+  Future<void> _edit(int index) async {
     final updated = await showModalBottomSheet<Ingredient>(
       context: context,
       isScrollControlled: true,
@@ -98,13 +112,10 @@ class _IngredientsScreenState extends State<IngredientsScreen> {
         ],
       ),
     );
-
-    if (updated != null) {
-      setState(() => _items[index] = updated);
-    }
+    if (updated != null) setState(() => _items[index] = updated);
   }
 
-  void _findRecipes() {
+  void _generate() {
     Navigator.push(
       context,
       MaterialPageRoute(
@@ -113,338 +124,534 @@ class _IngredientsScreenState extends State<IngredientsScreen> {
     );
   }
 
+  void _voiceSoon() {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        const SnackBar(content: Text('Voice input is coming soon')),
+      );
+  }
+
   // ---------- UI ----------
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.cream,
-      appBar: AppBar(
-        backgroundColor: AppColors.cream,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_rounded, color: AppColors.forest),
-          onPressed: () => Navigator.pop(context),
-        ),
-        title: Text(
-          'Your ingredients',
-          style: GoogleFonts.poppins(
-            fontSize: 20,
-            fontWeight: FontWeight.w600,
-            color: AppColors.forest,
-          ),
-        ),
-      ),
       body: SafeArea(
+        bottom: false,
         child: Column(
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
-              child: _buildInputCard(),
-            ),
-            const SizedBox(height: 16),
+            _buildHeader(),
+            Divider(height: 1, color: AppColors.border),
             Expanded(
-              child: _items.isEmpty ? _buildEmptyState() : _buildList(),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
-              child: SizedBox(
-                width: double.infinity,
-                height: 56,
-                child: ElevatedButton.icon(
-                  onPressed: _items.isEmpty ? null : _findRecipes,
-                  icon: const Icon(Icons.auto_awesome, size: 20),
-                  label: Text(
-                    _items.isEmpty
-                        ? 'Find recipes'
-                        : 'Find recipes (${_items.length})',
+              child: ListView(
+                keyboardDismissBehavior:
+                ScrollViewKeyboardDismissBehavior.onDrag,
+                padding: const EdgeInsets.fromLTRB(20, 24, 20, 24),
+                children: [
+                  Text(
+                    'STEP 1 OF 2',
+                    style: GoogleFonts.inter(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 1.3,
+                      color: AppColors.primaryDark,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'What do you have?',
                     style: GoogleFonts.poppins(
-                      fontSize: 16,
+                      fontSize: 32,
                       fontWeight: FontWeight.w600,
+                      color: AppColors.forest,
                     ),
                   ),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primary,
-                    foregroundColor: Colors.white,
-                    disabledBackgroundColor: AppColors.border,
-                    disabledForegroundColor: AppColors.textHint,
-                    elevation: 0,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
+                  const SizedBox(height: 10),
+                  Text(
+                    'Add everything you’d like to use. Pantry basics like salt and oil are already included.',
+                    style: GoogleFonts.inter(
+                      fontSize: 15,
+                      height: 1.45,
+                      color: AppColors.textBody,
                     ),
                   ),
-                ),
+                  const SizedBox(height: 24),
+                  _buildSearchField(),
+                  if (_hasBadCharacters)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8, left: 4),
+                      child: Text(
+                        'Use letters only',
+                        style: GoogleFonts.inter(
+                          fontSize: 13,
+                          color: AppColors.error,
+                        ),
+                      ),
+                    ),
+                  const SizedBox(height: 26),
+                  _buildSelected(),
+                  const SizedBox(height: 22),
+                  _buildSuggestions(),
+                ],
               ),
             ),
+            _buildBottomBar(),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildInputCard() {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppColors.white,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.border),
-      ),
-      child: Form(
-        key: _formKey,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+  Widget _buildHeader() {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 12, 12, 12),
+      child: SizedBox(
+        height: 48,
+        child: Row(
           children: [
-            _label('Ingredient'),
-            const SizedBox(height: 6),
-            TextFormField(
-              controller: _nameCtrl,
-              focusNode: _nameFocus,
-              textCapitalization: TextCapitalization.words,
-              textInputAction: TextInputAction.next,
-              validator: _validateName,
-              decoration: _decoration('e.g. Tomatoes'),
+            _CircleButton(
+              icon: Icons.arrow_back_rounded,
+              onTap: () => Navigator.pop(context),
             ),
-            const SizedBox(height: 14),
-            _label('Quantity'),
-            const SizedBox(height: 6),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: TextFormField(
-                    controller: _qtyCtrl,
-                    keyboardType:
-                    const TextInputType.numberWithOptions(decimal: true),
-                    textInputAction: TextInputAction.done,
-                    onFieldSubmitted: (_) => _addIngredient(),
-                    validator: _validateQty,
-                    decoration: _decoration('e.g. 2'),
-                  ),
+            Expanded(
+              child: Text(
+                'Your ingredients',
+                textAlign: TextAlign.center,
+                style: GoogleFonts.poppins(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w500,
+                  color: AppColors.textDark,
                 ),
-                const SizedBox(width: 10),
-                Container(
-                  height: 52,
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  decoration: BoxDecoration(
-                    color: AppColors.white,
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: AppColors.border),
-                  ),
-                  child: DropdownButtonHideUnderline(
-                    child: DropdownButton<String>(
-                      value: _unit,
-                      items: _units
-                          .map((u) => DropdownMenuItem(
-                        value: u,
-                        child: Text(u, style: GoogleFonts.inter()),
-                      ))
-                          .toList(),
-                      onChanged: (v) => setState(() => _unit = v!),
-                    ),
-                  ),
-                ),
-              ],
+              ),
             ),
-            const SizedBox(height: 16),
             SizedBox(
-              width: double.infinity,
-              height: 48,
-              child: OutlinedButton.icon(
-                onPressed: _addIngredient,
-                icon: const Icon(Icons.add, size: 20),
-                label: Text(
-                  'Add ingredient',
-                  style: GoogleFonts.poppins(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: AppColors.forest,
-                  side: const BorderSide(color: AppColors.forest),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _label(String text) => Text(
-    text,
-    style: GoogleFonts.inter(
-      fontSize: 13,
-      fontWeight: FontWeight.w600,
-      color: AppColors.textDark,
-    ),
-  );
-
-  InputDecoration _decoration(String hint) {
-    OutlineInputBorder border(Color c) => OutlineInputBorder(
-      borderRadius: BorderRadius.circular(14),
-      borderSide: BorderSide(color: c),
-    );
-    return InputDecoration(
-      hintText: hint,
-      hintStyle: GoogleFonts.inter(color: AppColors.textHint),
-      filled: true,
-      fillColor: AppColors.white,
-      contentPadding:
-      const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
-      border: border(AppColors.border),
-      enabledBorder: border(AppColors.border),
-      focusedBorder: border(AppColors.primary),
-      errorBorder: border(const Color(0xFFD64545)),
-      focusedErrorBorder: border(const Color(0xFFD64545)),
-    );
-  }
-
-  Widget _buildEmptyState() {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 40),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 84,
-              height: 84,
-              decoration: const BoxDecoration(
-                color: AppColors.orangeTint,
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(Icons.kitchen_outlined,
-                  size: 38, color: AppColors.primaryDark),
-            ),
-            const SizedBox(height: 16),
-            Text(
-              'No ingredients yet',
-              style: GoogleFonts.poppins(
-                fontSize: 18,
-                fontWeight: FontWeight.w600,
-                color: AppColors.forest,
-              ),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              'Add what’s in your kitchen and we’ll find recipes you can cook right now.',
-              textAlign: TextAlign.center,
-              style: GoogleFonts.inter(
-                fontSize: 14,
-                height: 1.4,
-                color: AppColors.textBody,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildList() {
-    return ListView.separated(
-      padding: const EdgeInsets.symmetric(horizontal: 20),
-      itemCount: _items.length,
-      separatorBuilder: (_, __) => const SizedBox(height: 10),
-      itemBuilder: (_, i) {
-        final item = _items[i];
-        return GestureDetector(
-          onTap: () => _editIngredient(i),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-            decoration: BoxDecoration(
-              color: AppColors.white,
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: Row(
-              children: [
-                Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(
-                    color: item.isLeftover
-                        ? AppColors.orangeTint
-                        : AppColors.greenTint,
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(
-                    item.isLeftover ? Icons.recycling : Icons.eco_outlined,
-                    size: 20,
-                    color: item.isLeftover
-                        ? AppColors.primaryDark
+              width: 64,
+              child: TextButton(
+                onPressed: _items.isEmpty ? null : _clearAll,
+                child: Text(
+                  'Clear',
+                  style: GoogleFonts.inter(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    color: _items.isEmpty
+                        ? AppColors.textHint
                         : AppColors.forest,
                   ),
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Flexible(
-                            child: Text(
-                              item.name,
-                              overflow: TextOverflow.ellipsis,
-                              style: GoogleFonts.poppins(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w600,
-                                color: AppColors.textDark,
-                              ),
-                            ),
-                          ),
-                          if (item.isLeftover) ...[
-                            const SizedBox(width: 8),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 8, vertical: 2),
-                              decoration: BoxDecoration(
-                                color: AppColors.orangeTint,
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                              child: Text(
-                                'LEFTOVER',
-                                style: GoogleFonts.inter(
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w700,
-                                  letterSpacing: 0.8,
-                                  color: AppColors.primaryDark,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ],
-                      ),
-                      Text(
-                        '${item.quantityText} ${item.unit}',
-                        style: GoogleFonts.inter(
-                          fontSize: 13,
-                          color: AppColors.textBody,
-                        ),
-                      ),
-                    ],
-                  ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSearchField() {
+    return Container(
+      height: 58,
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      decoration: BoxDecoration(
+        color: AppColors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.search_rounded, color: AppColors.textDark, size: 26),
+          const SizedBox(width: 12),
+          Expanded(
+            child: TextField(
+              controller: _searchCtrl,
+              onChanged: (v) => setState(() => _query = v),
+              onSubmitted: (_) => _submitSearch(),
+              textInputAction: TextInputAction.done,
+              style: GoogleFonts.inter(fontSize: 16, color: AppColors.textDark),
+              decoration: InputDecoration(
+                hintText: 'Search ingredients...',
+                hintStyle: GoogleFonts.inter(
+                  fontSize: 16,
+                  color: AppColors.textHint,
                 ),
-                IconButton(
-                  icon: const Icon(Icons.edit_outlined,
-                      size: 20, color: AppColors.textHint),
-                  onPressed: () => _editIngredient(i),
-                ),
-                IconButton(
-                  icon: const Icon(Icons.delete_outline_rounded,
-                      color: AppColors.textHint),
-                  onPressed: () => _removeIngredient(i),
-                ),
-              ],
+                border: InputBorder.none,
+                enabledBorder: InputBorder.none,
+                focusedBorder: InputBorder.none,
+                filled: false,
+                isDense: true,
+                contentPadding: EdgeInsets.zero,
+              ),
             ),
           ),
-        );
-      },
+          GestureDetector(
+            onTap: _voiceSoon,
+            behavior: HitTestBehavior.opaque,
+            child: Padding(
+              padding: const EdgeInsets.all(4),
+              child: Icon(Icons.mic_none_rounded,
+                  color: AppColors.primary, size: 26),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSelected() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Text(
+              'Selected',
+              style: GoogleFonts.poppins(
+                fontSize: 20,
+                fontWeight: FontWeight.w500,
+                color: AppColors.textDark,
+              ),
+            ),
+            const SizedBox(width: 10),
+            Container(
+              width: 26,
+              height: 26,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: AppColors.forest,
+                shape: BoxShape.circle,
+              ),
+              child: Text(
+                '${_items.length}',
+                style: GoogleFonts.inter(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  color: Colors.white,
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 14),
+        if (_items.isEmpty)
+          Text(
+            'Nothing selected yet. Tap + on an ingredient below.',
+            style: GoogleFonts.inter(
+              fontSize: 14,
+              color: AppColors.textBody,
+            ),
+          )
+        else
+          Wrap(
+            spacing: 10,
+            runSpacing: 10,
+            children: [
+              for (var i = 0; i < _items.length; i++)
+                _SelectedChip(
+                  ingredient: _items[i],
+                  onTap: () => _edit(i),
+                  onRemove: () => _remove(i),
+                ),
+            ],
+          ),
+      ],
+    );
+  }
+
+  Widget _buildSuggestions() {
+    final list = _suggestions;
+    final custom = _customCandidate;
+    final searching = _query.trim().isNotEmpty;
+
+    final rows = <Widget>[];
+    if (custom != null) {
+      rows.add(_IngredientRow(
+        name: 'Add “$custom”',
+        styleIndex: 0,
+        onAdd: () => _add(custom),
+        showDivider: list.isNotEmpty,
+      ));
+    }
+    for (var i = 0; i < list.length; i++) {
+      rows.add(_IngredientRow(
+        name: list[i],
+        styleIndex: i,
+        onAdd: () => _add(list[i]),
+        showDivider: i != list.length - 1,
+      ));
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          searching ? 'Matching ingredients' : 'Common in your kitchen',
+          style: GoogleFonts.poppins(
+            fontSize: 20,
+            fontWeight: FontWeight.w500,
+            color: AppColors.textDark,
+          ),
+        ),
+        const SizedBox(height: 14),
+        if (rows.isEmpty)
+          Text(
+            searching
+                ? 'No matches. Check the spelling or try another name.'
+                : 'You’ve added everything on our list.',
+            style: GoogleFonts.inter(fontSize: 14, color: AppColors.textBody),
+          )
+        else
+          Container(
+            decoration: BoxDecoration(
+              color: AppColors.white,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: AppColors.border),
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: Column(children: rows),
+          ),
+      ],
+    );
+  }
+
+  Widget _buildBottomBar() {
+    final count = _items.length;
+    return Container(
+      decoration: BoxDecoration(
+        color: AppColors.white,
+        border: Border(top: BorderSide(color: AppColors.border)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 14, 20, 14),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      count == 0
+                          ? 'No ingredients yet'
+                          : '$count ${count == 1 ? 'ingredient' : 'ingredients'}',
+                      style: GoogleFonts.poppins(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.textDark,
+                      ),
+                    ),
+                    Text(
+                      count == 0 ? 'Add a few to begin' : 'Ready to discover',
+                      style: GoogleFonts.inter(
+                        fontSize: 13,
+                        color: AppColors.textBody,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              ElevatedButton.icon(
+                onPressed: count == 0 ? null : _generate,
+                icon: const Icon(Icons.auto_awesome, size: 20),
+                label: Text(
+                  'Generate recipes',
+                  style: GoogleFonts.poppins(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.primary,
+                  foregroundColor: Colors.white,
+                  disabledBackgroundColor: AppColors.border,
+                  disabledForegroundColor: AppColors.textHint,
+                  elevation: 0,
+                  padding:
+                  const EdgeInsets.symmetric(horizontal: 22, vertical: 18),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Pieces
+// ---------------------------------------------------------------------------
+
+class _CircleButton extends StatelessWidget {
+  final IconData icon;
+  final VoidCallback onTap;
+  const _CircleButton({required this.icon, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width: 48,
+        height: 48,
+        decoration: BoxDecoration(
+          color: AppColors.white,
+          shape: BoxShape.circle,
+          border: Border.all(color: AppColors.border),
+        ),
+        child: Icon(icon, color: AppColors.textDark, size: 24),
+      ),
+    );
+  }
+}
+
+class _SelectedChip extends StatelessWidget {
+  final Ingredient ingredient;
+  final VoidCallback onTap;
+  final VoidCallback onRemove;
+
+  const _SelectedChip({
+    required this.ingredient,
+    required this.onTap,
+    required this.onRemove,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(16, 9, 9, 9),
+        decoration: BoxDecoration(
+          color: AppColors.greenTint,
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(color: AppColors.forest.withOpacity(0.28)),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (ingredient.isLeftover) ...[
+              Icon(Icons.recycling, size: 16, color: AppColors.primaryDark),
+              const SizedBox(width: 6),
+            ],
+            Text(
+              ingredient.name,
+              style: GoogleFonts.inter(
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+                color: AppColors.forest,
+              ),
+            ),
+            const SizedBox(width: 10),
+            GestureDetector(
+              onTap: onRemove,
+              behavior: HitTestBehavior.opaque,
+              child: Container(
+                width: 26,
+                height: 26,
+                decoration: BoxDecoration(
+                  color: AppColors.forest,
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(Icons.close_rounded,
+                    size: 15, color: Colors.white),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _IngredientRow extends StatelessWidget {
+  final String name;
+  final int styleIndex;
+  final VoidCallback onAdd;
+  final bool showDivider;
+
+  const _IngredientRow({
+    required this.name,
+    required this.styleIndex,
+    required this.onAdd,
+    required this.showDivider,
+  });
+
+  ({Color bg, Color fg, IconData icon}) _style() {
+    final styles = [
+      (
+      bg: AppColors.orangeTint,
+      fg: AppColors.primaryDark,
+      icon: Icons.soup_kitchen_outlined,
+      ),
+      (
+      bg: AppColors.greenTint,
+      fg: AppColors.forest,
+      icon: Icons.eco_outlined,
+      ),
+      (
+      bg: AppColors.greenTint,
+      fg: AppColors.forest,
+      icon: Icons.soup_kitchen_outlined,
+      ),
+      (
+      bg: AppColors.orangeTint,
+      fg: AppColors.primaryDark,
+      icon: Icons.eco_outlined,
+      ),
+    ];
+    return styles[styleIndex % styles.length];
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = _style();
+    return InkWell(
+      onTap: onAdd,
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+        decoration: BoxDecoration(
+          border: showDivider
+              ? Border(bottom: BorderSide(color: AppColors.border))
+              : null,
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 56,
+              height: 56,
+              decoration: BoxDecoration(
+                color: s.bg,
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Icon(s.icon, color: s.fg, size: 28),
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Text(
+                name,
+                style: GoogleFonts.inter(
+                  fontSize: 17,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.textDark,
+                ),
+              ),
+            ),
+            Container(
+              width: 48,
+              height: 48,
+              decoration: BoxDecoration(
+                color: AppColors.greenTint,
+                shape: BoxShape.circle,
+              ),
+              child: Icon(Icons.add_rounded, color: AppColors.forest, size: 26),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
