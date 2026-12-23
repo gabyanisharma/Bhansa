@@ -3,9 +3,30 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../core/app_colors.dart';
 import '../../core/app_settings.dart';
+import '../../core/profile_options.dart';
+import '../../models/user_profile.dart';
 import '../../services/auth_service.dart';
+import '../../services/profile_service.dart';
 import 'dietary_preferences_screen.dart';
 import 'allergy_settings_screen.dart';
+
+/// TODO wording: team to confirm (all banner text below)
+class _T {
+  static const bannerTitle = 'Complete your profile'; // named in the plan
+  static const bannerLevel =
+      'Add your cooking level to get better recipe suggestions.';
+  static const bannerDiet =
+      'Add your dietary preferences to get better recipe suggestions.';
+  static const bannerAllergy =
+      'Add your allergies so we can flag recipes that may contain them.';
+  static const bannerSeveral =
+      'Finish your cooking profile to get better recipe suggestions.';
+  static const loadFailed = 'Could not load your profile.';
+  static const retry = 'Try again';
+  static const saveFailed = 'Could not save. Please try again.';
+}
+
+enum _Item { level, diet, allergies }
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -18,14 +39,34 @@ class _ProfileScreenState extends State<ProfileScreen> {
   // The logged-in user comes from AuthService (Firebase Auth).
   final _authService = AuthService();
 
-  String get _skill => AppSettings.cookingLevel.value;
   bool _dark = false;
+  bool _loaded = false; // true once the saved answers were read successfully
+  bool _loadFailed = false;
 
   static const Color _impactBg = Color(0xFFEEE6DA);
   static const Color _impactDivider = Color(0xFFD9CDB8);
   static const Color _logoutRed = Color(0xFF9B4A3C);
   static const Color _logoutBg = Color(0xFFFEF7F4);
   static const Color _logoutBorder = Color(0xFFEBD3CC);
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  /// Reads the saved answers (same data the onboarding screens write).
+  Future<void> _load() async {
+    setState(() => _loadFailed = false);
+    try {
+      await AppSettings.reloadProfile().timeout(const Duration(seconds: 10));
+      if (!mounted) return;
+      setState(() => _loaded = true);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _loadFailed = true);
+    }
+  }
 
   /// Name to show. Falls back so the screen never shows a blank name.
   String _nameFor(User? user) {
@@ -57,16 +98,26 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Future<void> _pickSkill() async {
+    final messenger = ScaffoldMessenger.of(context);
     final picked = await showModalBottomSheet<String>(
       context: context,
       backgroundColor: AppColors.cream,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
-      builder: (_) => _SkillSheet(current: _skill),
+      builder: (_) =>
+          _SkillSheet(current: AppSettings.profile.value.cookingLevel),
     );
-    if (picked != null) {
-      setState(() => AppSettings.cookingLevel.value = picked);
+    if (picked == null) return;
+    try {
+      await ProfileService()
+          .saveCookingLevel(picked)
+          .timeout(const Duration(seconds: 10));
+      await AppSettings.reloadProfile();
+    } on ProfileException catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(e.message)));
+    } catch (_) {
+      messenger.showSnackBar(const SnackBar(content: Text(_T.saveFailed)));
     }
   }
 
@@ -75,7 +126,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
       context,
       MaterialPageRoute(builder: (_) => const DietaryPreferencesScreen()),
     );
-    if (mounted) setState(() {});
   }
 
   Future<void> _openAllergies() async {
@@ -83,7 +133,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
       context,
       MaterialPageRoute(builder: (_) => const AllergySettingsScreen()),
     );
-    if (mounted) setState(() {});
+  }
+
+  void _openItem(_Item item) {
+    switch (item) {
+      case _Item.level:
+        _pickSkill();
+      case _Item.diet:
+        _openDietary();
+      case _Item.allergies:
+        _openAllergies();
+    }
   }
 
   Future<void> _confirmLogout() async {
@@ -121,6 +181,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     if (ok == true) {
       try {
         await _authService.logout();
+        AppSettings.reset(); // forget this user's answers in memory
         if (!mounted) return;
         // AuthGate listens to the login state and shows the Login screen.
         Navigator.of(context).popUntil((route) => route.isFirst);
@@ -154,27 +215,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
               const SizedBox(height: 18),
               _buildImpactCard(),
               const SizedBox(height: 26),
-              const _SectionLabel('COOKING PROFILE'),
-              _SettingsGroup(children: [
-                _SettingsRow(
-                  icon: Icons.soup_kitchen_outlined,
-                  label: 'Cooking skill',
-                  value: _skill,
-                  onTap: _pickSkill,
-                ),
-                _SettingsRow(
-                  icon: Icons.eco_outlined,
-                  label: 'Dietary preferences',
-                  value: AppSettings.dietarySummary,
-                  onTap: _openDietary,
-                ),
-                _SettingsRow(
-                  icon: Icons.gpp_good_outlined,
-                  label: 'Allergies',
-                  value: AppSettings.allergySummary,
-                  onTap: _openAllergies,
-                ),
-              ]),
+              ValueListenableBuilder<UserProfile>(
+                valueListenable: AppSettings.profile,
+                builder: (context, profile, _) => _buildCookingProfile(profile),
+              ),
               const SizedBox(height: 26),
               const _SectionLabel('APP PREFERENCES'),
               _SettingsGroup(children: [
@@ -236,6 +280,89 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ),
         ),
       ),
+    );
+  }
+
+  /// "Complete your profile" banner + the three cooking profile rows.
+  Widget _buildCookingProfile(UserProfile profile) {
+    // Only skipped items (not "None") count as missing.
+    final missing = <_Item>[
+      if (profile.cookingLevel == null) _Item.level,
+      if (profile.dietaryPreferences == null) _Item.diet,
+      if (profile.allergies == null) _Item.allergies,
+    ];
+
+    String bannerText() {
+      if (missing.length > 1) return _T.bannerSeveral;
+      switch (missing.first) {
+        case _Item.level:
+          return _T.bannerLevel;
+        case _Item.diet:
+          return _T.bannerDiet;
+        case _Item.allergies:
+          return _T.bannerAllergy;
+      }
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (_loadFailed)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 14),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    _T.loadFailed,
+                    style: GoogleFonts.inter(
+                        fontSize: 13, color: AppColors.textBody),
+                  ),
+                ),
+                TextButton(
+                  onPressed: _load,
+                  child: Text(
+                    _T.retry,
+                    style: GoogleFonts.inter(
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.primaryDark,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        if (_loaded && missing.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 18),
+            child: _CompleteBanner(
+              title: _T.bannerTitle,
+              text: bannerText(),
+              onTap: () => _openItem(missing.first),
+            ),
+          ),
+        const _SectionLabel('COOKING PROFILE'),
+        _SettingsGroup(children: [
+          _SettingsRow(
+            icon: Icons.soup_kitchen_outlined,
+            label: 'Cooking skill',
+            value: AppSettings.cookingLevelSummary,
+            onTap: _pickSkill,
+          ),
+          _SettingsRow(
+            icon: Icons.eco_outlined,
+            label: 'Dietary preferences',
+            value: AppSettings.dietarySummary,
+            onTap: _openDietary,
+          ),
+          _SettingsRow(
+            icon: Icons.gpp_good_outlined,
+            label: 'Allergies',
+            value: AppSettings.allergySummary,
+            onTap: _openAllergies,
+          ),
+        ]),
+      ],
     );
   }
 
@@ -478,6 +605,65 @@ class _ProfileScreenState extends State<ProfileScreen> {
 // Small building blocks
 // ---------------------------------------------------------------------------
 
+class _CompleteBanner extends StatelessWidget {
+  final String title;
+  final String text;
+  final VoidCallback onTap;
+
+  const _CompleteBanner({
+    required this.title,
+    required this.text,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      borderRadius: BorderRadius.circular(16),
+      onTap: onTap,
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
+        decoration: BoxDecoration(
+          color: AppColors.orangeTint,
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: GoogleFonts.poppins(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.textDark,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    text,
+                    style: GoogleFonts.inter(
+                      fontSize: 13,
+                      height: 1.4,
+                      color: AppColors.textBody,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            const Icon(Icons.chevron_right_rounded,
+                color: AppColors.primaryDark, size: 26),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _Stat extends StatelessWidget {
   final String value;
   final String label;
@@ -593,11 +779,15 @@ class _SettingsRow extends StatelessWidget {
               ),
             ),
             if (value != null)
-              Text(
-                value!,
-                style: GoogleFonts.inter(
-                  fontSize: 13,
-                  color: AppColors.textBody,
+              Flexible(
+                child: Text(
+                  value!,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.inter(
+                    fontSize: 13,
+                    color: AppColors.textBody,
+                  ),
                 ),
               ),
             const SizedBox(width: 10),
@@ -611,15 +801,10 @@ class _SettingsRow extends StatelessWidget {
   }
 }
 
+/// Cooking level picker. [current] null = not set (nothing highlighted).
 class _SkillSheet extends StatelessWidget {
-  final String current;
+  final String? current;
   const _SkillSheet({required this.current});
-
-  static const _levels = [
-    ('Beginner', 'Detailed steps with extra tips'),
-    ('Intermediate', 'Clear steps, fewer reminders'),
-    ('Expert', 'Short steps, no hand-holding'),
-  ];
 
   @override
   Widget build(BuildContext context) {
@@ -651,29 +836,29 @@ class _SkillSheet extends StatelessWidget {
             ),
             const SizedBox(height: 4),
             Text(
-              'We adjust recipe instructions to your level.',
+              "We'll use this to show recipes that suit you. You can change it anytime.",
               style: GoogleFonts.inter(
                 fontSize: 14,
                 color: AppColors.textBody,
               ),
             ),
             const SizedBox(height: 14),
-            for (final (level, hint) in _levels)
+            for (final o in kCookingLevels)
               Padding(
                 padding: const EdgeInsets.only(bottom: 10),
                 child: InkWell(
                   borderRadius: BorderRadius.circular(14),
-                  onTap: () => Navigator.pop(context, level),
+                  onTap: () => Navigator.pop(context, o.id),
                   child: Container(
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
                       color: AppColors.white,
                       borderRadius: BorderRadius.circular(14),
                       border: Border.all(
-                        color: level == current
+                        color: o.id == current
                             ? AppColors.forest
                             : AppColors.border,
-                        width: level == current ? 1.5 : 1,
+                        width: o.id == current ? 1.5 : 1,
                       ),
                     ),
                     child: Row(
@@ -683,7 +868,7 @@ class _SkillSheet extends StatelessWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                level,
+                                o.id,
                                 style: GoogleFonts.poppins(
                                   fontSize: 15,
                                   fontWeight: FontWeight.w600,
@@ -691,7 +876,7 @@ class _SkillSheet extends StatelessWidget {
                                 ),
                               ),
                               Text(
-                                hint,
+                                o.description,
                                 style: GoogleFonts.inter(
                                   fontSize: 13,
                                   color: AppColors.textBody,
@@ -700,7 +885,7 @@ class _SkillSheet extends StatelessWidget {
                             ],
                           ),
                         ),
-                        if (level == current)
+                        if (o.id == current)
                           const Icon(Icons.check_circle_rounded,
                               color: AppColors.forest),
                       ],

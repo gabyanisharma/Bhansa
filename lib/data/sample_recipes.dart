@@ -23,6 +23,8 @@ const Recipe masoorDal = Recipe(
   description:
   'A comforting red lentil dal simmered with tomato, ginger and garlic. Soft, creamy and ready in half an hour.',
   ingredients: ['Lentils', 'Tomato', 'Onion', 'Garlic', 'Ginger', 'Cumin'],
+  // TODO team: check against the real recipe (type of oil used)
+  allergens: [],
   amounts: {
     'Lentils': '1 cup (red masoor)',
     'Tomato': '2 medium',
@@ -72,6 +74,8 @@ const Recipe dalBhat = Recipe(
     'Garlic',
     'Turmeric'
   ],
+  // TODO team: check against the real recipe (type of oil used)
+  allergens: [],
   amounts: {
     'Rice': '1.5 cups',
     'Lentils': '1 cup',
@@ -123,6 +127,8 @@ const Recipe vegJholMomo = Recipe(
     'Ginger',
     'Sesame'
   ],
+  // TODO team: check against the real recipe
+  allergens: ['gluten', 'sesame'],
   amounts: {
     'Flour': '2 cups',
     'Cabbage': '1 cup, finely chopped',
@@ -170,6 +176,8 @@ const Recipe alooTama = Recipe(
     'Turmeric',
     'Cumin'
   ],
+  // TODO team: check against the real recipe (type of oil used)
+  allergens: [],
   amounts: {
     'Potato': '2 medium',
     'Bamboo shoots': '1 cup',
@@ -207,6 +215,8 @@ const Recipe chatamari = Recipe(
   description:
   'The Newari rice-flour crepe, often called Nepali pizza, topped with egg and vegetables.',
   ingredients: ['Rice flour', 'Onion', 'Tomato', 'Egg', 'Ginger'],
+  // TODO team: check against the real recipe
+  allergens: ['eggs'],
   amounts: {
     'Rice flour': '1 cup',
     'Onion': '1 small, chopped',
@@ -242,6 +252,8 @@ const Recipe tomatoAchar = Recipe(
   description:
   'A smoky roasted tomato pickle with chili, garlic and sesame, the classic Nepali side.',
   ingredients: ['Tomato', 'Chili', 'Garlic', 'Cilantro', 'Sesame'],
+  // TODO team: check against the real recipe
+  allergens: ['sesame'],
   amounts: {
     'Tomato': '3 medium',
     'Chili': '2',
@@ -275,6 +287,8 @@ const Recipe alooJeera = Recipe(
   servings: 2,
   description: 'Quick cumin-spiced potatoes. A simple side that goes with anything.',
   ingredients: ['Potato', 'Cumin', 'Turmeric', 'Chili'],
+  // TODO team: check against the real recipe (type of oil used)
+  allergens: [],
   amounts: {
     'Potato': '3 medium',
     'Cumin': '1 tsp',
@@ -307,6 +321,8 @@ const Recipe eggFriedRice = Recipe(
   servings: 2,
   description: 'A fast way to turn leftover rice into a full meal.',
   ingredients: ['Rice', 'Egg', 'Onion', 'Carrot', 'Garlic'],
+  // TODO team: check against the real recipe (any soy sauce added?)
+  allergens: ['eggs'],
   amounts: {
     'Rice': '2 cups, cooked',
     'Egg': '2',

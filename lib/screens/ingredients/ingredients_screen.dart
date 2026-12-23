@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../core/allergen_flags.dart';
 import '../../core/app_colors.dart';
+import '../../core/app_settings.dart';
 import '../../models/ingredient.dart';
 import '../../widgets/edit_ingredient_sheet.dart';
 import '../recipes/recipe_results_screen.dart';
@@ -347,6 +349,8 @@ class _IngredientsScreenState extends State<IngredientsScreen> {
               for (var i = 0; i < _items.length; i++)
                 _SelectedChip(
                   ingredient: _items[i],
+                  allergyNote: ingredientAllergyNote(
+                      _items[i].name, AppSettings.profile.value),
                   onTap: () => _edit(i),
                   onRemove: () => _remove(i),
                 ),
@@ -510,6 +514,7 @@ class _CircleButton extends StatelessWidget {
 
 class _SelectedChip extends StatelessWidget {
   final Ingredient ingredient;
+  final String? allergyNote;
   final VoidCallback onTap;
   final VoidCallback onRemove;
 
@@ -517,6 +522,7 @@ class _SelectedChip extends StatelessWidget {
     required this.ingredient,
     required this.onTap,
     required this.onRemove,
+    this.allergyNote,
   });
 
   @override
@@ -528,7 +534,11 @@ class _SelectedChip extends StatelessWidget {
         decoration: BoxDecoration(
           color: AppColors.greenTint,
           borderRadius: BorderRadius.circular(24),
-          border: Border.all(color: AppColors.forest.withOpacity(0.28)),
+          border: Border.all(
+            color: allergyNote != null
+                ? AppColors.error
+                : AppColors.forest.withOpacity(0.28),
+          ),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -537,13 +547,29 @@ class _SelectedChip extends StatelessWidget {
               Icon(Icons.recycling, size: 16, color: AppColors.primaryDark),
               const SizedBox(width: 6),
             ],
-            Text(
-              ingredient.name,
-              style: GoogleFonts.inter(
-                fontSize: 15,
-                fontWeight: FontWeight.w700,
-                color: AppColors.forest,
-              ),
+            Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  ingredient.name,
+                  style: GoogleFonts.inter(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.forest,
+                  ),
+                ),
+                // Short note only. The search is never blocked.
+                if (allergyNote != null)
+                  Text(
+                    allergyNote!,
+                    style: GoogleFonts.inter(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.error,
+                    ),
+                  ),
+              ],
             ),
             const SizedBox(width: 10),
             GestureDetector(
