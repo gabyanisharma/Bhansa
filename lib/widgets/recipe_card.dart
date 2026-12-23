@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../core/app_colors.dart';
 import '../models/recipe.dart';
+import 'allergy_warning_badge.dart';
 
 class RecipeCard extends StatelessWidget {
   final Recipe recipe;
@@ -51,6 +52,12 @@ class RecipeCard extends StatelessWidget {
                   left: 12,
                   top: 12,
                   child: _MatchBadge(percent: recipe.matchPercent),
+                ),
+                // Top-right corner: only appears for the user's allergens.
+                Positioned(
+                  right: 12,
+                  top: 12,
+                  child: AllergyWarningBadge(recipe: recipe, size: 36),
                 ),
               ],
             ),

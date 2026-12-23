@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../core/allergen_flags.dart';
 import '../../core/app_colors.dart';
+import '../../core/app_settings.dart';
 import '../../models/recipe.dart';
 import '../../models/recipe_match.dart';
 import '../../services/cookbook_service.dart';
@@ -22,6 +24,8 @@ class RecipeDetailScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final flagged = flaggedAllergens(recipe, AppSettings.profile.value);
+
     return Scaffold(
       backgroundColor: AppColors.cream,
       body: CustomScrollView(
@@ -33,6 +37,10 @@ class RecipeDetailScreen extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  if (flagged.isNotEmpty) ...[
+                    _buildAllergyBanner(flagged),
+                    const SizedBox(height: 16),
+                  ],
                   _buildTitleBlock(),
                   if (match != null) ...[
                     const SizedBox(height: 18),
@@ -153,6 +161,36 @@ class RecipeDetailScreen extends StatelessWidget {
                 size: 64, color: AppColors.primary),
           ),
         ),
+      ),
+    );
+  }
+
+  /// Shown at the top of the recipe, only for the user's own allergens.
+  Widget _buildAllergyBanner(List<String> ids) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFDECEA),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColors.error),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.warning_amber_rounded,
+              color: AppColors.error, size: 24),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              allergenBannerText(ids),
+              style: GoogleFonts.inter(
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+                color: AppColors.textDark,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

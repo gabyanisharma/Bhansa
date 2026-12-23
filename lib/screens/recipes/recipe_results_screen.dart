@@ -1,11 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../core/allergen_flags.dart';
 import '../../core/app_colors.dart';
+import '../../core/app_settings.dart';
 import '../../data/sample_recipes.dart';
 import '../../models/ingredient.dart';
 import '../../models/recipe.dart';
 import '../../models/recipe_match.dart';
+import '../../models/user_profile.dart';
 import '../../services/recipe_matcher.dart';
+import '../../widgets/allergy_warning_badge.dart';
 import 'recipe_detail_screen.dart';
 
 class RecipeResultsScreen extends StatefulWidget {
@@ -390,26 +394,46 @@ class _MatchCard extends StatelessWidget {
                     ),
                   ),
                 ),
-                Positioned(
-                  right: 16,
-                  top: 16,
-                  child: GestureDetector(
-                    onTap: onSave,
-                    child: Container(
-                      width: 48,
-                      height: 48,
-                      decoration: const BoxDecoration(
-                        color: Colors.white,
-                        shape: BoxShape.circle,
-                      ),
-                      child: Icon(
-                        saved
-                            ? Icons.bookmark_rounded
-                            : Icons.bookmark_border_rounded,
-                        color: AppColors.forest,
-                        size: 26,
-                      ),
-                    ),
+                Positioned.fill(
+                  child: ValueListenableBuilder<UserProfile>(
+                    valueListenable: AppSettings.profile,
+                    builder: (context, profile, _) {
+                      final flagged =
+                          flaggedAllergens(recipe, profile).isNotEmpty;
+                      return Stack(
+                        children: [
+                          if (flagged)
+                            const Positioned(
+                              right: 16,
+                              top: 16,
+                              child: AllergyWarningIcon(size: 44),
+                            ),
+                          Positioned(
+                            right: 16,
+                            // Slides down when the warning takes the corner.
+                            top: flagged ? 68 : 16,
+                            child: GestureDetector(
+                              onTap: onSave,
+                              child: Container(
+                                width: 48,
+                                height: 48,
+                                decoration: const BoxDecoration(
+                                  color: Colors.white,
+                                  shape: BoxShape.circle,
+                                ),
+                                child: Icon(
+                                  saved
+                                      ? Icons.bookmark_rounded
+                                      : Icons.bookmark_border_rounded,
+                                  color: AppColors.forest,
+                                  size: 26,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      );
+                    },
                   ),
                 ),
               ],

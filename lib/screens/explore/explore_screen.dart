@@ -3,6 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../core/app_colors.dart';
 import '../../data/sample_recipes.dart';
 import '../../models/recipe.dart';
+import '../../widgets/allergy_warning_badge.dart';
 import '../recipes/recipe_detail_screen.dart';
 
 class ExploreScreen extends StatefulWidget {
@@ -278,17 +279,25 @@ class _ExploreCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Expanded(
-              child: SizedBox(
-                width: double.infinity,
-                child: Image.asset(
-                  recipe.imagePath,
-                  fit: BoxFit.cover,
-                  errorBuilder: (_, __, ___) => Container(
-                    color: AppColors.orangeTint,
-                    child: Icon(Icons.restaurant_rounded,
-                        size: 34, color: AppColors.primary),
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  Image.asset(
+                    recipe.imagePath,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, __, ___) => Container(
+                      color: AppColors.orangeTint,
+                      child: Icon(Icons.restaurant_rounded,
+                          size: 34, color: AppColors.primary),
+                    ),
                   ),
-                ),
+                  // Top-right corner: only appears for the user's allergens.
+                  Positioned(
+                    right: 10,
+                    top: 10,
+                    child: AllergyWarningBadge(recipe: recipe, size: 34),
+                  ),
+                ],
               ),
             ),
             Padding(
