@@ -765,6 +765,8 @@ class _SettingsRow extends StatelessWidget {
               child: Icon(icon, color: AppColors.forest, size: 24),
             ),
             const SizedBox(width: 16),
+            // The label takes all free space, which pushes the value and the
+            // arrow to the right edge on every row.
             Expanded(
               child: Text(
                 label,
@@ -776,11 +778,13 @@ class _SettingsRow extends StatelessWidget {
               ),
             ),
             if (value != null)
-              Flexible(
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 110),
                 child: Text(
                   value!,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.right,
                   style: GoogleFonts.inter(
                     fontSize: 13,
                     color: AppColors.textBody,
@@ -788,9 +792,16 @@ class _SettingsRow extends StatelessWidget {
                 ),
               ),
             const SizedBox(width: 10),
-            trailing ??
-                const Icon(Icons.chevron_right_rounded,
+            // Rows with a custom trailing (the switch) keep their own width.
+            // Normal rows get a fixed slot so all arrows line up.
+            if (trailing != null)
+              trailing!
+            else
+              const SizedBox(
+                width: 26,
+                child: Icon(Icons.chevron_right_rounded,
                     color: AppColors.textDark, size: 26),
+              ),
           ],
         ),
       ),
