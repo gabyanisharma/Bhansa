@@ -23,6 +23,10 @@ class Recipe {
   /// Short version of each step for Experts. Same length as [steps].
   final List<String> quickSteps;
 
+  /// Allergen ids (same ids as profile_options.dart, e.g. 'eggs', 'sesame').
+  /// Used to flag recipes for users with those allergies.
+  final List<String> allergens;
+
   const Recipe({
     required this.title,
     required this.imagePath,
@@ -37,6 +41,7 @@ class Recipe {
     this.steps = const [],
     this.beginnerTips = const {},
     this.quickSteps = const [],
+    this.allergens = const [],
   });
 
   Recipe copyWith({int? matchPercent, String? tag}) {
@@ -54,6 +59,7 @@ class Recipe {
       steps: steps,
       beginnerTips: beginnerTips,
       quickSteps: quickSteps,
+      allergens: allergens,
     );
   }
 }

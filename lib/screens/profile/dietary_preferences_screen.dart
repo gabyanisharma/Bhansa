@@ -1,7 +1,10 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../core/app_colors.dart';
 import '../../core/app_settings.dart';
+import '../../core/profile_options.dart';
+import '../../services/profile_service.dart';
 
 class DietaryPreferencesScreen extends StatefulWidget {
   const DietaryPreferencesScreen({super.key});
@@ -12,64 +15,55 @@ class DietaryPreferencesScreen extends StatefulWidget {
 }
 
 class _DietaryPreferencesScreenState extends State<DietaryPreferencesScreen> {
-  // Pick one eating style
-  static const _eatingStyles = [
-    ('Vegetarian', 'No meat or fish'),
-    ('Vegan', 'No animal products at all'),
-    ('Eggetarian', 'Vegetarian, but eggs are fine'),
-    ('Pescatarian', 'Vegetarian, but fish is fine'),
-  ];
+  // PLAN: Question 2 helper line
+  static const _helper =
+      "Select all that apply. We'll use this to suggest recipes you may like.";
+  // TODO wording: team to confirm
+  static const _saveLabel = 'Save';
+  static const _savedMsg = 'Saved';
+  static const _failedMsg = 'Could not save. Please try again.';
 
-  // Pick any that apply
-  static const _requirements = [
-    ('Gluten-free', 'No wheat, barley or rye'),
-    ('Dairy-free', 'No milk, curd, ghee or paneer'),
-    ('Halal', 'Prepared according to Islamic law'),
-  ];
-
+  final _service = ProfileService();
+  late final Set<String> _initial;
   late Set<String> _selected;
+  bool _saving = false;
 
   @override
   void initState() {
     super.initState();
-    _selected = {...AppSettings.dietaryPreferences.value};
+    _initial =
+        decodeSelection(AppSettings.profile.value.dietaryPreferences);
+    _selected = {..._initial};
   }
 
-  Set<String> get _styleNames => {for (final s in _eatingStyles) s.$1};
+  bool get _changed => !setEquals(_selected, _initial);
 
-  bool get _changed {
-    final saved = AppSettings.dietaryPreferences.value;
-    return saved.length != _selected.length || !saved.containsAll(_selected);
-  }
-
-  void _toggleStyle(String name) {
-    setState(() {
-      final wasSelected = _selected.contains(name);
-      _selected.removeAll(_styleNames); // only one eating style at a time
-      if (!wasSelected) _selected.add(name);
-    });
-  }
-
-  void _toggleRequirement(String name) {
-    setState(() {
-      if (!_selected.remove(name)) _selected.add(name);
-    });
-  }
-
-  void _save() {
-    AppSettings.dietaryPreferences.value = {..._selected};
-    Navigator.pop(context, true);
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(
-            _selected.isEmpty
-                ? 'Dietary preferences cleared'
-                : 'Dietary preferences saved',
-          ),
-        ),
-      );
+  Future<void> _save() async {
+    if (_saving) return;
+    final messenger = ScaffoldMessenger.of(context);
+    final nav = Navigator.of(context);
+    setState(() => _saving = true);
+    try {
+      await _service
+          .saveDietaryPreferences(_selected)
+          .timeout(const Duration(seconds: 10));
+      try {
+        await AppSettings.reloadProfile();
+      } catch (_) {
+        // Saved already; the Profile screen refreshes next time it opens.
+      }
+      if (!mounted) return;
+      nav.pop(true);
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(const SnackBar(content: Text(_savedMsg)));
+    } on ProfileException catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(e.message)));
+    } catch (_) {
+      messenger.showSnackBar(const SnackBar(content: Text(_failedMsg)));
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
   }
 
   @override
@@ -81,7 +75,7 @@ class _DietaryPreferencesScreenState extends State<DietaryPreferencesScreen> {
         elevation: 0,
         scrolledUnderElevation: 0,
         leading: IconButton(
-          icon: Icon(Icons.arrow_back_rounded, color: AppColors.forest),
+          icon: const Icon(Icons.arrow_back_rounded, color: AppColors.forest),
           onPressed: () => Navigator.pop(context),
         ),
         title: Text(
@@ -95,7 +89,7 @@ class _DietaryPreferencesScreenState extends State<DietaryPreferencesScreen> {
         actions: [
           if (_selected.isNotEmpty)
             TextButton(
-              onPressed: () => setState(() => _selected.clear()),
+              onPressed: () => setState(() => _selected = <String>{}),
               child: Text(
                 'Clear all',
                 style: GoogleFonts.inter(
@@ -114,7 +108,7 @@ class _DietaryPreferencesScreenState extends State<DietaryPreferencesScreen> {
                 padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
                 children: [
                   Text(
-                    'We’ll only show recipes that fit what you eat.',
+                    _helper,
                     style: GoogleFonts.inter(
                       fontSize: 14,
                       height: 1.4,
@@ -122,29 +116,22 @@ class _DietaryPreferencesScreenState extends State<DietaryPreferencesScreen> {
                     ),
                   ),
                   const SizedBox(height: 20),
-                  _sectionLabel('EATING STYLE · PICK ONE'),
-                  for (final (name, hint) in _eatingStyles)
+                  for (final name in kDietaryOptions)
                     Padding(
                       padding: const EdgeInsets.only(bottom: 10),
                       child: _OptionTile(
                         label: name,
-                        hint: hint,
                         selected: _selected.contains(name),
-                        onTap: () => _toggleStyle(name),
+                        onTap: () => setState(
+                                () => _selected = toggleOption(_selected, name)),
                       ),
                     ),
-                  const SizedBox(height: 14),
-                  _sectionLabel('ALSO APPLIES · PICK ANY'),
-                  for (final (name, hint) in _requirements)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 10),
-                      child: _OptionTile(
-                        label: name,
-                        hint: hint,
-                        selected: _selected.contains(name),
-                        onTap: () => _toggleRequirement(name),
-                      ),
-                    ),
+                  _OptionTile(
+                    label: 'None',
+                    selected: _selected.contains(kNoneId),
+                    onTap: () => setState(
+                            () => _selected = toggleOption(_selected, kNoneId)),
+                  ),
                 ],
               ),
             ),
@@ -154,7 +141,7 @@ class _DietaryPreferencesScreenState extends State<DietaryPreferencesScreen> {
                 width: double.infinity,
                 height: 56,
                 child: ElevatedButton(
-                  onPressed: _changed ? _save : null,
+                  onPressed: (_changed && !_saving) ? _save : null,
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.primary,
                     foregroundColor: Colors.white,
@@ -165,8 +152,15 @@ class _DietaryPreferencesScreenState extends State<DietaryPreferencesScreen> {
                       borderRadius: BorderRadius.circular(14),
                     ),
                   ),
-                  child: Text(
-                    'Save preferences',
+                  child: _saving
+                      ? const SizedBox(
+                    width: 22,
+                    height: 22,
+                    child: CircularProgressIndicator(
+                        strokeWidth: 2.5, color: Colors.white),
+                  )
+                      : Text(
+                    _saveLabel,
                     style: GoogleFonts.poppins(
                       fontSize: 16,
                       fontWeight: FontWeight.w600,
@@ -180,32 +174,15 @@ class _DietaryPreferencesScreenState extends State<DietaryPreferencesScreen> {
       ),
     );
   }
-
-  Widget _sectionLabel(String text) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: Text(
-        text,
-        style: GoogleFonts.inter(
-          fontSize: 12.5,
-          fontWeight: FontWeight.w600,
-          letterSpacing: 1.2,
-          color: AppColors.textBody,
-        ),
-      ),
-    );
-  }
 }
 
 class _OptionTile extends StatelessWidget {
   final String label;
-  final String hint;
   final bool selected;
   final VoidCallback onTap;
 
   const _OptionTile({
     required this.label,
-    required this.hint,
     required this.selected,
     required this.onTap,
   });
@@ -228,33 +205,21 @@ class _OptionTile extends StatelessWidget {
         child: Row(
           children: [
             Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    label,
-                    style: GoogleFonts.poppins(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.textDark,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    hint,
-                    style: GoogleFonts.inter(
-                      fontSize: 13,
-                      color: AppColors.textBody,
-                    ),
-                  ),
-                ],
+              child: Text(
+                label,
+                style: GoogleFonts.poppins(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.textDark,
+                ),
               ),
             ),
+            const SizedBox(width: 12),
             Container(
               width: 26,
               height: 26,
               decoration: BoxDecoration(
-                shape: BoxShape.circle,
+                borderRadius: BorderRadius.circular(7),
                 color: selected ? AppColors.forest : Colors.transparent,
                 border: Border.all(
                   color: selected ? AppColors.forest : AppColors.textHint,

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../core/app_colors.dart';
 import '../models/recipe.dart';
+import 'allergy_warning_badge.dart';
 
 class RecipeListTile extends StatelessWidget {
   final Recipe recipe;
@@ -84,6 +85,8 @@ class RecipeListTile extends StatelessWidget {
                 ],
               ),
             ),
+            // Only appears for the user's allergens.
+            AllergyWarningBadge(recipe: recipe, size: 32, rightGap: 8),
             const Icon(Icons.bookmark_border_rounded,
                 color: AppColors.textHint),
             const SizedBox(width: 4),
