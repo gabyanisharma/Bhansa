@@ -9,6 +9,9 @@ import '../../services/auth_service.dart';
 import '../../services/profile_service.dart';
 import 'dietary_preferences_screen.dart';
 import 'allergy_settings_screen.dart';
+import 'privacy_security_screen.dart';
+import 'help_support_screen.dart';
+import 'about_bhansa_screen.dart';
 
 /// TODO wording: team to confirm (all banner text below)
 class _T {
@@ -229,12 +232,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   onTap: () => _comingSoon('Notifications'),
                 ),
                 _SettingsRow(
-                  icon: Icons.language_rounded,
-                  label: 'Language',
-                  value: 'English',
-                  onTap: () => _comingSoon('Language'),
-                ),
-                _SettingsRow(
                   icon: Icons.dark_mode_outlined,
                   label: 'Appearance',
                   value: _dark ? 'Dark' : 'Light',
@@ -258,18 +255,30 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 _SettingsRow(
                   icon: Icons.lock_outline_rounded,
                   label: 'Privacy & security',
-                  onTap: () => _comingSoon('Privacy & security'),
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                        builder: (_) => const PrivacySecurityScreen()),
+                  ),
                 ),
                 _SettingsRow(
                   icon: Icons.help_outline_rounded,
                   label: 'Help & support',
-                  onTap: () => _comingSoon('Help & support'),
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                        builder: (_) => const HelpSupportScreen()),
+                  ),
                 ),
                 _SettingsRow(
                   icon: Icons.info_outline_rounded,
                   label: 'About Bhansa',
                   value: 'Version 1.0',
-                  onTap: () => _comingSoon('About'),
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                        builder: (_) => const AboutBhansaScreen()),
+                  ),
                 ),
               ]),
               const SizedBox(height: 26),
@@ -485,18 +494,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     style: GoogleFonts.inter(
                       fontSize: 14,
                       color: AppColors.textBody,
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  GestureDetector(
-                    onTap: () => _comingSoon('Edit personal information'),
-                    child: Text(
-                      'Edit personal information',
-                      style: GoogleFonts.inter(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.primaryDark,
-                      ),
                     ),
                   ),
                 ],
