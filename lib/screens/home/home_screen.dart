@@ -1,8 +1,14 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import '../../core/app_colors.dart';
+import '../../core/app_settings.dart';
+import '../../core/dietary_flags.dart';
+import '../../models/recipe.dart';
+import '../../models/user_profile.dart';
 import '../../services/auth_service.dart';
 import '../../widgets/ai_assistant_card.dart';
+import '../../widgets/dietary_widgets.dart';
 import '../../widgets/home_header.dart';
 import '../../widgets/home_search_bar.dart';
 import '../../widgets/quick_picks_row.dart';
@@ -56,6 +62,82 @@ class _HomeScreenState extends State<HomeScreen> {
     return (first + last).toUpperCase();
   }
 
+  void _openRecipe(Recipe recipe) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => RecipeDetailScreen(recipe: recipe),
+      ),
+    );
+  }
+
+  /// Shown instead of a blank space when a section has nothing to show.
+  Widget _emptySection(UserProfile profile) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Text(
+          hasDietPreference(profile)
+              ? 'Nothing here fits your dietary preferences. '
+              'See all recipes in Explore.'
+              : 'No recipes to show right now.',
+          textAlign: TextAlign.center,
+          style: GoogleFonts.inter(fontSize: 14, color: AppColors.textBody),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSuggestions(List<Recipe> recipes, double cardWidth) {
+    return ValueListenableBuilder<UserProfile>(
+      valueListenable: AppSettings.profile,
+      builder: (context, profile, _) {
+        final suggestions = [
+          for (final r in recipes)
+            if (_suggestedTitles.contains(r.title) && fitsDiet(r, profile))
+              r.copyWith(matchPercent: 92),
+        ];
+        if (suggestions.isEmpty) return _emptySection(profile);
+
+        return ListView.separated(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.symmetric(horizontal: _pad),
+          itemCount: suggestions.length,
+          separatorBuilder: (_, __) => const SizedBox(width: 14),
+          itemBuilder: (_, i) => RecipeCard(
+            recipe: suggestions[i],
+            width: cardWidth,
+            onTap: () => _openRecipe(suggestions[i]),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildPopular(List<Recipe> recipes) {
+    return ValueListenableBuilder<UserProfile>(
+      valueListenable: AppSettings.profile,
+      builder: (context, profile, _) {
+        final popular = [
+          for (final title in _popularTags.keys)
+            for (final r in recipes)
+              if (r.title == title && fitsDiet(r, profile))
+                r.copyWith(tag: _popularTags[title]),
+        ];
+        if (popular.isEmpty) return _emptySection(profile);
+
+        return Column(
+          children: [
+            for (final r in popular) ...[
+              RecipeListTile(recipe: r, onTap: () => _openRecipe(r)),
+              const SizedBox(height: 12),
+            ],
+          ],
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final cardWidth = MediaQuery.of(context).size.width * 0.72;
@@ -104,6 +186,10 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
               ),
 
+              const DietaryNotice(
+                padding: EdgeInsets.fromLTRB(_pad, 16, _pad, 0),
+              ),
+
               // AI recipe suggestions
               const SizedBox(height: 28),
               Padding(
@@ -119,33 +205,8 @@ class _HomeScreenState extends State<HomeScreen> {
               SizedBox(
                 height: 232,
                 child: RecipeLoader(
-                  builder: (context, recipes) {
-                    final suggestions = [
-                      for (final r in recipes)
-                        if (_suggestedTitles.contains(r.title))
-                          r.copyWith(matchPercent: 92),
-                    ];
-                    return ListView.separated(
-                      scrollDirection: Axis.horizontal,
-                      padding: const EdgeInsets.symmetric(horizontal: _pad),
-                      itemCount: suggestions.length,
-                      separatorBuilder: (_, __) => const SizedBox(width: 14),
-                      itemBuilder: (_, i) => RecipeCard(
-                        recipe: suggestions[i],
-                        width: cardWidth,
-                        onTap: () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => RecipeDetailScreen(
-                                recipe: suggestions[i],
-                              ),
-                            ),
-                          );
-                        },
-                      ),
-                    );
-                  },
+                  builder: (context, recipes) =>
+                      _buildSuggestions(recipes, cardWidth),
                 ),
               ),
 
@@ -179,29 +240,7 @@ class _HomeScreenState extends State<HomeScreen> {
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: _pad),
                 child: RecipeLoader(
-                  builder: (context, recipes) => Column(
-                    children: [
-                      for (final title in _popularTags.keys)
-                        for (final r in recipes)
-                          if (r.title == title) ...[
-                            RecipeListTile(
-                              recipe: r.copyWith(tag: _popularTags[title]),
-                              onTap: () {
-                                Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (_) => RecipeDetailScreen(
-                                      recipe: r.copyWith(
-                                          tag: _popularTags[title]),
-                                    ),
-                                  ),
-                                );
-                              },
-                            ),
-                            const SizedBox(height: 12),
-                          ],
-                    ],
-                  ),
+                  builder: (context, recipes) => _buildPopular(recipes),
                 ),
               ),
             ],
