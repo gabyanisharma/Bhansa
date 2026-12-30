@@ -3,11 +3,13 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../core/allergen_flags.dart';
 import '../../core/app_colors.dart';
 import '../../core/app_settings.dart';
+import '../../core/dietary_flags.dart';
 import '../../models/ingredient.dart';
 import '../../models/recipe_match.dart';
 import '../../models/user_profile.dart';
 import '../../services/recipe_matcher.dart';
 import '../../widgets/allergy_warning_badge.dart';
+import '../../widgets/dietary_widgets.dart';
 import '../../widgets/recipe_loader.dart';
 import 'recipe_detail_screen.dart';
 
@@ -66,10 +68,22 @@ class _RecipeResultsScreenState extends State<RecipeResultsScreen> {
             Divider(height: 1, color: AppColors.border),
             Expanded(
               child: RecipeLoader(
-                builder: (context, recipes) {
-                  _all = RecipeMatcher.match(recipes, widget.ingredients);
-                  return _all.isEmpty ? _buildNoMatch() : _buildResults();
-                },
+                builder: (context, recipes) =>
+                    ValueListenableBuilder<UserProfile>(
+                      valueListenable: AppSettings.profile,
+                      builder: (context, profile, _) {
+                        final matches =
+                        RecipeMatcher.match(recipes, widget.ingredients);
+                        _all = matches
+                            .where((m) => fitsDiet(m.recipe, profile))
+                            .toList();
+                        if (_all.isEmpty) {
+                          // Matches existed, but the preferences hid them all.
+                          return _buildNoMatch(hiddenByDiet: matches.isNotEmpty);
+                        }
+                        return _buildResults();
+                      },
+                    ),
               ),
             ),
           ],
@@ -159,6 +173,7 @@ class _RecipeResultsScreenState extends State<RecipeResultsScreen> {
             ],
           ),
         ),
+        const DietaryNotice(padding: EdgeInsets.only(top: 12)),
         const SizedBox(height: 18),
 
         // Filter chips
@@ -234,7 +249,7 @@ class _RecipeResultsScreenState extends State<RecipeResultsScreen> {
     );
   }
 
-  Widget _buildNoMatch() {
+  Widget _buildNoMatch({required bool hiddenByDiet}) {
     return Center(
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 40),
@@ -262,7 +277,9 @@ class _RecipeResultsScreenState extends State<RecipeResultsScreen> {
             ),
             const SizedBox(height: 6),
             Text(
-              'We couldn’t find a recipe with these ingredients. Try adding a few more staples like onion, rice or potato.',
+              hiddenByDiet
+                  ? 'Recipes with these ingredients don’t fit your dietary preferences. Try other ingredients, or see all recipes in Explore.'
+                  : 'We couldn’t find a recipe with these ingredients. Try adding a few more staples like onion, rice or potato.',
               textAlign: TextAlign.center,
               style: GoogleFonts.inter(
                 fontSize: 14,
@@ -370,8 +387,8 @@ class _MatchCard extends StatelessWidget {
                   left: 16,
                   top: 16,
                   child: Container(
-                    padding:
-                    const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 14, vertical: 8),
                     decoration: BoxDecoration(
                       color: AppColors.forest,
                       borderRadius: BorderRadius.circular(12),
