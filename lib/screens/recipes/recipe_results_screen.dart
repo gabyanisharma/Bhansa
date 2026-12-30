@@ -3,13 +3,12 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../core/allergen_flags.dart';
 import '../../core/app_colors.dart';
 import '../../core/app_settings.dart';
-import '../../data/sample_recipes.dart';
 import '../../models/ingredient.dart';
-import '../../models/recipe.dart';
 import '../../models/recipe_match.dart';
 import '../../models/user_profile.dart';
 import '../../services/recipe_matcher.dart';
 import '../../widgets/allergy_warning_badge.dart';
+import '../../widgets/recipe_loader.dart';
 import 'recipe_detail_screen.dart';
 
 class RecipeResultsScreen extends StatefulWidget {
@@ -24,30 +23,18 @@ class RecipeResultsScreen extends StatefulWidget {
 class _RecipeResultsScreenState extends State<RecipeResultsScreen> {
   static const _filters = ['Best match', 'Under 30 min', 'Vegetarian'];
 
-  late final List<RecipeMatch> _all;
+  List<RecipeMatch> _all = [];
   String _filter = 'Best match';
   final Set<String> _saved = {};
-
-  @override
-  void initState() {
-    super.initState();
-    _all = RecipeMatcher.match(allRecipes, widget.ingredients);
-  }
-
-  /// Temporary check until recipes carry dietary tags.
-  bool _isVegetarian(Recipe r) {
-    const meat = ['chicken', 'mutton', 'buff', 'pork', 'fish', 'egg'];
-    return !r.ingredients.any(
-          (i) => meat.any((m) => i.toLowerCase().contains(m)),
-    );
-  }
 
   List<RecipeMatch> get _visible {
     switch (_filter) {
       case 'Under 30 min':
         return _all.where((m) => m.recipe.minutes <= 30).toList();
       case 'Vegetarian':
-        return _all.where((m) => _isVegetarian(m.recipe)).toList();
+        return _all
+            .where((m) => m.recipe.dietaryTags.contains('Vegetarian'))
+            .toList();
       default:
         return _all;
     }
@@ -78,7 +65,12 @@ class _RecipeResultsScreenState extends State<RecipeResultsScreen> {
             _buildHeader(),
             Divider(height: 1, color: AppColors.border),
             Expanded(
-              child: _all.isEmpty ? _buildNoMatch() : _buildResults(),
+              child: RecipeLoader(
+                builder: (context, recipes) {
+                  _all = RecipeMatcher.match(recipes, widget.ingredients);
+                  return _all.isEmpty ? _buildNoMatch() : _buildResults();
+                },
+              ),
             ),
           ],
         ),

@@ -1,7 +1,6 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import '../../core/app_colors.dart';
-import '../../data/sample_recipes.dart';
 import '../../services/auth_service.dart';
 import '../../widgets/ai_assistant_card.dart';
 import '../../widgets/home_header.dart';
@@ -9,6 +8,7 @@ import '../../widgets/home_search_bar.dart';
 import '../../widgets/quick_picks_row.dart';
 import '../../widgets/recipe_card.dart';
 import '../../widgets/recipe_list_tile.dart';
+import '../../widgets/recipe_loader.dart';
 import '../../widgets/section_header.dart';
 import '../ingredients/ingredients_screen.dart';
 import '../recipes/recipe_detail_screen.dart';
@@ -22,6 +22,12 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   static const double _pad = 20;
+  static const _suggestedTitles = ['Creamy Masoor Dal', 'Veg Jhol Momo'];
+  static const _popularTags = {
+    'Dal Bhat Tarkari': 'WEEKDAY FAVOURITE',
+    'Aloo Tama Bodi': 'NEWARI CLASSIC',
+    'Chatamari': 'STREET FOOD',
+  };
 
   final _authService = AuthService();
   // Listens to the signed-in user so the name updates automatically
@@ -112,25 +118,34 @@ class _HomeScreenState extends State<HomeScreen> {
               const SizedBox(height: 14),
               SizedBox(
                 height: 232,
-                child: ListView.separated(
-                  scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.symmetric(horizontal: _pad),
-                  itemCount: sampleSuggestions.length,
-                  separatorBuilder: (_, __) => const SizedBox(width: 14),
-                  itemBuilder: (_, i) => RecipeCard(
-                    recipe: sampleSuggestions[i],
-                    width: cardWidth,
-                    onTap: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => RecipeDetailScreen(
-                            recipe: sampleSuggestions[i],
-                          ),
-                        ),
-                      );
-                    },
-                  ),
+                child: RecipeLoader(
+                  builder: (context, recipes) {
+                    final suggestions = [
+                      for (final r in recipes)
+                        if (_suggestedTitles.contains(r.title))
+                          r.copyWith(matchPercent: 92),
+                    ];
+                    return ListView.separated(
+                      scrollDirection: Axis.horizontal,
+                      padding: const EdgeInsets.symmetric(horizontal: _pad),
+                      itemCount: suggestions.length,
+                      separatorBuilder: (_, __) => const SizedBox(width: 14),
+                      itemBuilder: (_, i) => RecipeCard(
+                        recipe: suggestions[i],
+                        width: cardWidth,
+                        onTap: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => RecipeDetailScreen(
+                                recipe: suggestions[i],
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    );
+                  },
                 ),
               ),
 
@@ -163,23 +178,30 @@ class _HomeScreenState extends State<HomeScreen> {
               const SizedBox(height: 14),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: _pad),
-                child: Column(
-                  children: [
-                    for (final r in samplePopular) ...[
-                      RecipeListTile(
-                        recipe: r,
-                        onTap: () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => RecipeDetailScreen(recipe: r),
+                child: RecipeLoader(
+                  builder: (context, recipes) => Column(
+                    children: [
+                      for (final title in _popularTags.keys)
+                        for (final r in recipes)
+                          if (r.title == title) ...[
+                            RecipeListTile(
+                              recipe: r.copyWith(tag: _popularTags[title]),
+                              onTap: () {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) => RecipeDetailScreen(
+                                      recipe: r.copyWith(
+                                          tag: _popularTags[title]),
+                                    ),
+                                  ),
+                                );
+                              },
                             ),
-                          );
-                        },
-                      ),
-                      const SizedBox(height: 12),
+                            const SizedBox(height: 12),
+                          ],
                     ],
-                  ],
+                  ),
                 ),
               ),
             ],

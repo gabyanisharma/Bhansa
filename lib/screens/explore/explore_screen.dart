@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../core/app_colors.dart';
-import '../../data/sample_recipes.dart';
 import '../../models/recipe.dart';
 import '../../widgets/allergy_warning_badge.dart';
+import '../../widgets/recipe_loader.dart';
 import '../recipes/recipe_detail_screen.dart';
 
 class ExploreScreen extends StatefulWidget {
@@ -43,7 +43,9 @@ class _ExploreScreenState extends State<ExploreScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => RecipeLoader(builder: _buildContent);
+
+  Widget _buildContent(BuildContext context, List<Recipe> allRecipes) {
     final results = allRecipes.where(_matches).toList();
 
     return Scaffold(
