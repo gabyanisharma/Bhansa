@@ -25,6 +25,7 @@ const Recipe masoorDal = Recipe(
   ingredients: ['Lentils', 'Tomato', 'Onion', 'Garlic', 'Ginger', 'Cumin'],
   // TODO team: check against the real recipe (type of oil used)
   allergens: [],
+  dietaryTags: ['Vegetarian', 'Vegan', 'Pescatarian', 'Halal'],
   amounts: {
     'Lentils': '1 cup (red masoor)',
     'Tomato': '2 medium',
@@ -76,6 +77,7 @@ const Recipe dalBhat = Recipe(
   ],
   // TODO team: check against the real recipe (type of oil used)
   allergens: [],
+  dietaryTags: ['Vegetarian', 'Vegan', 'Pescatarian', 'Halal'],
   amounts: {
     'Rice': '1.5 cups',
     'Lentils': '1 cup',
@@ -129,6 +131,7 @@ const Recipe vegJholMomo = Recipe(
   ],
   // TODO team: check against the real recipe
   allergens: ['gluten', 'sesame'],
+  dietaryTags: ['Vegetarian', 'Vegan', 'Pescatarian', 'Halal'],
   amounts: {
     'Flour': '2 cups',
     'Cabbage': '1 cup, finely chopped',
@@ -178,6 +181,7 @@ const Recipe alooTama = Recipe(
   ],
   // TODO team: check against the real recipe (type of oil used)
   allergens: [],
+  dietaryTags: ['Vegetarian', 'Vegan', 'Pescatarian', 'Halal'],
   amounts: {
     'Potato': '2 medium',
     'Bamboo shoots': '1 cup',
@@ -217,6 +221,7 @@ const Recipe chatamari = Recipe(
   ingredients: ['Rice flour', 'Onion', 'Tomato', 'Egg', 'Ginger'],
   // TODO team: check against the real recipe
   allergens: ['eggs'],
+  dietaryTags: ['Pescatarian', 'Halal'],
   amounts: {
     'Rice flour': '1 cup',
     'Onion': '1 small, chopped',
@@ -254,6 +259,7 @@ const Recipe tomatoAchar = Recipe(
   ingredients: ['Tomato', 'Chili', 'Garlic', 'Cilantro', 'Sesame'],
   // TODO team: check against the real recipe
   allergens: ['sesame'],
+  dietaryTags: ['Vegetarian', 'Vegan', 'Pescatarian', 'Halal'],
   amounts: {
     'Tomato': '3 medium',
     'Chili': '2',
@@ -289,6 +295,7 @@ const Recipe alooJeera = Recipe(
   ingredients: ['Potato', 'Cumin', 'Turmeric', 'Chili'],
   // TODO team: check against the real recipe (type of oil used)
   allergens: [],
+  dietaryTags: ['Vegetarian', 'Vegan', 'Pescatarian', 'Halal'],
   amounts: {
     'Potato': '3 medium',
     'Cumin': '1 tsp',
@@ -323,6 +330,7 @@ const Recipe eggFriedRice = Recipe(
   ingredients: ['Rice', 'Egg', 'Onion', 'Carrot', 'Garlic'],
   // TODO team: check against the real recipe (any soy sauce added?)
   allergens: ['eggs'],
+  dietaryTags: ['Pescatarian', 'Halal'],
   amounts: {
     'Rice': '2 cups, cooked',
     'Egg': '2',

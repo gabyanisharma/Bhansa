@@ -27,6 +27,9 @@ class Recipe {
   /// Used to flag recipes for users with those allergies.
   final List<String> allergens;
 
+  /// Diets this recipe suits (same names as kDietaryOptions).
+  final List<String> dietaryTags;
+
   const Recipe({
     required this.title,
     required this.imagePath,
@@ -42,6 +45,7 @@ class Recipe {
     this.beginnerTips = const {},
     this.quickSteps = const [],
     this.allergens = const [],
+    this.dietaryTags = const [],
   });
 
   Recipe copyWith({int? matchPercent, String? tag}) {
@@ -60,6 +64,7 @@ class Recipe {
       beginnerTips: beginnerTips,
       quickSteps: quickSteps,
       allergens: allergens,
+      dietaryTags: dietaryTags,
     );
   }
 }
