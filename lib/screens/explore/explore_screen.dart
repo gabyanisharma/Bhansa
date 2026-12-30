@@ -3,6 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../core/app_colors.dart';
 import '../../models/recipe.dart';
 import '../../widgets/allergy_warning_badge.dart';
+import '../../widgets/dietary_widgets.dart';
 import '../../widgets/recipe_loader.dart';
 import '../recipes/recipe_detail_screen.dart';
 
@@ -94,6 +95,9 @@ class _ExploreScreenState extends State<ExploreScreen> {
                   color: AppColors.textBody,
                 ),
               ),
+            ),
+            const DietaryNotice(
+              padding: EdgeInsets.fromLTRB(20, 0, 20, 10),
             ),
             Expanded(
               child: results.isEmpty ? _buildEmpty() : _buildGrid(results),
@@ -298,6 +302,16 @@ class _ExploreCard extends StatelessWidget {
                     right: 10,
                     top: 10,
                     child: AllergyWarningBadge(recipe: recipe, size: 34),
+                  ),
+                  // Bottom-left: only appears if it doesn't fit the diet.
+                  Positioned(
+                    left: 8,
+                    right: 8,
+                    bottom: 8,
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: DietaryFlagBadge(recipe: recipe),
+                    ),
                   ),
                 ],
               ),
